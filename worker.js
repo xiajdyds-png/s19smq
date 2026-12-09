@@ -289,7 +289,7 @@
     const eight = model.options.population === 8;
     const front = eight && board.some(isFront);
     const threes = eight ? board.filter(id => units[id].cost === 3).length : 0;
-    const core = threes + highCosts - fiveCosts;
+    const core = Math.min(4, highCosts - fiveCosts);
     return { eight, front, threes, core, board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
   }
 
@@ -297,7 +297,7 @@
     const gap = Math.max(0, goal - a.points) - Math.max(0, goal - b.points);
     if (gap) return gap;
     if (a.eight && mode === 'high') return b.front - a.front || b.core - a.core ||
-      a.fiveCosts - b.fiveCosts || b.threes - a.threes || b.retained - a.retained ||
+      a.fiveCosts - b.fiveCosts || b.retained - a.retained ||
       b.points - a.points || a.worn.length - b.worn.length || a.price - b.price;
     if (mode === 'high') return b.highCosts - a.highCosts ||
       Math.min(b.retained, 3) - Math.min(a.retained, 3) || b.fiveCosts - a.fiveCosts ||
@@ -383,7 +383,7 @@
           const expenseFactor = variant === 'cheap' ? 0.7 : 0.12;
           const costPriority = highPriority && options.population === 8
             ? Number(nextBoard.some(isBack)) * 4 + Number(nextBoard.some(isFront)) * (variant === 'balanced' ? 15 : 3) +
-              nextBoard.reduce((sum, i) => sum + (units[i].cost === 3 ? 2.3 : units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
+              nextBoard.reduce((sum, i) => sum + (units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
             : highPriority ? nextHigh * 4.2 + nextRare * 1.65
             : -nextPrice * expenseFactor - nextRare * (variant === 'cheap' ? 2 : 0.5);
           const score = live * 5 + near * (1.85 * gain + 0.15) + strength +
@@ -432,6 +432,22 @@
     }
   }
 
+  function featuredPlan(options) {
+    if (options.population !== 8 || !options.allowUnlocks) return null;
+    const board = '金克丝 加里奥 希瓦娜 悠米 布隆 梅尔 卢锡安 安妮'.split(' ').map(name => unitByName[name]).sort((a, b) => a - b);
+    const model = rulesFor({ ...options, emblems: {} });
+    const counts = new Uint8Array(traits.length);
+    for (const id of board) addCounts(counts, units[id], model);
+    const plan = evaluate(board, model, counts);
+    const reasons = [];
+    if (board.some(id => !model.choices.includes(units[id]))) reasons.push('最高费用低于 4 费');
+    const missing = options.keep.filter(id => !board.includes(id)).map(id => units[id].name);
+    if (missing.length) reasons.push('未包含必留棋子' + missing.join('、'));
+    if (plan.medleyCount < options.minimumMedley) reasons.push('未达到 ' + options.minimumMedley + ' 合奏');
+    if (plan.points < goal) reasons.push('未满足九羁绊');
+    return { ...plan, featured: true, conflict: reasons.join('，') };
+  }
+
   function solve(options) {
     const model = rulesFor(options);
     const output = new Map();
@@ -444,12 +460,15 @@
       }
       refineHigh(model, output);
     }
+    const pin = featuredPlan(options);
+    if (pin && !pin.conflict) output.set(pin.board.join(','), pin);
     const boards = [...output.values()];
     const eligible = boards.some(board => board.points >= goal)
       ? boards.filter(board => board.points >= goal) : boards;
     const sections = {};
     for (const mode of modes) {
-      const sorted = [...eligible].sort((a, b) => compare(a, b, mode));
+      const sorted = [...eligible].sort((a, b) =>
+        (Number(!!b.featured) - Number(!!a.featured)) || compare(a, b, mode));
       const shortlist = [];
       for (const result of sorted) {
         if (shortlist.some(other => result.board.filter(id => !other.board.includes(id)).length < 2 &&
@@ -462,7 +481,7 @@
     return sections;
   }
 
-  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts, isBack, isFront };
+  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts, isBack, isFront, featuredPlan };
   if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
     globalThis.onmessage = ({ data }) => {
       try {
