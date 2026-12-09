@@ -176,7 +176,7 @@ footer a:hover{color:var(--ink)}
         <details class="options">
           <summary>阵容限制</summary>
           <div class="option-grid">
-            <label>人口上限<select id="population"><option value="9">9 人口</option><option value="10">10 人口</option><option value="11">11 人口</option><option value="12">12 人口</option></select></label>
+            <label>人口上限<select id="population"><option value="8">8 人口</option><option value="9" selected>9 人口</option><option value="10">10 人口</option><option value="11">11 人口</option><option value="12">12 人口</option></select></label>
             <label>最高费用<select id="cost"><option value="3">3 费</option><option value="4">4 费</option><option value="5">5 费</option><option value="7" selected>7 费</option></select></label>
             <label>合奏要求<select id="minimumMedley"><option value="0">尽量保留</option><option value="3">至少开 3 合奏</option><option value="5">至少开 5 合奏</option></select></label>
             <div class="checks">
@@ -724,7 +724,7 @@ footer a:hover{color:var(--ink)}
         emblems: validMap(saved.emblems, id => traits[id]?.emblem, 3),
         keep: validUnits(saved.keep), unlocked: validUnits(saved.unlocked).filter(id => units[id].locked),
         stars: validMap(saved.stars, id => Boolean(units[id]), 3),
-        population: [9, 10, 11, 12].includes(saved.population) ? saved.population : 9,
+        population: [8, 9, 10, 11, 12].includes(saved.population) ? saved.population : 9,
         cost: [3, 4, 5, 7].includes(saved.cost) ? saved.cost : 7,
         minimumMedley: [0, 3, 5].includes(saved.minimumMedley) ? saved.minimumMedley : 0,
         countMedley: saved.countMedley === true,
@@ -1103,7 +1103,7 @@ footer a:hover{color:var(--ink)}
   $('calculate').addEventListener('click', calculate);
   $('sample').addEventListener('click', () => {
     closePicker(false);
-    state = { ...clean(), allowUnlocks: state.allowUnlocks };
+    state = { ...clean(), population: state.population, allowUnlocks: state.allowUnlocks };
     state.medley = example.map(name => unitByName[name]);
     state.emblems[traitByName['爵士乐']] = 1;
     change();
