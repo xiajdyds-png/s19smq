@@ -197,6 +197,8 @@
   const front4 = new Set('阿利斯塔 盖伦 蕾欧娜 希瓦娜 锤石 孙悟空 约里克 扎克'.split(' ').map(name => unitByName[name]));
   const isBack = id => back4.has(id);
   const isFront = id => front4.has(id);
+  const thresh = unitByName['锤石'];
+  const accessibleFiveCosts = new Set(['弗拉基米尔', '塔莉垭', '派克'].map(name => unitByName[name]));
   const special = unit => akali.includes(unit.index) || unit.name === '提莫' || unit.names.includes('国风');
 
   function rulesFor(options) {
@@ -289,15 +291,23 @@
     const eight = model.options.population === 8;
     const front = eight && board.some(isFront);
     const threes = eight ? board.filter(id => units[id].cost === 3).length : 0;
-    const core = Math.min(4, highCosts - fiveCosts);
-    return { eight, front, threes, core, board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
+    const easyFiveCosts = eight && model.options.allowUnlocks
+      ? board.filter(id => accessibleFiveCosts.has(id)).length : 0;
+    const hasEasyFiveCost = easyFiveCosts > 0;
+    const core = Math.min(4, highCosts - fiveCosts + easyFiveCosts);
+    const harderFiveCosts = fiveCosts - easyFiveCosts;
+    const usesThresh = eight && board.includes(thresh);
+    return { eight, front, threes, core, hasEasyFiveCost, harderFiveCosts, usesThresh, board, population,
+      active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
   }
 
   function compare(a, b, mode) {
     const gap = Math.max(0, goal - a.points) - Math.max(0, goal - b.points);
     if (gap) return gap;
+    if (a.usesThresh !== b.usesThresh) return Number(a.usesThresh) - Number(b.usesThresh);
     if (a.eight && mode === 'high') return b.front - a.front || b.core - a.core ||
-      a.fiveCosts - b.fiveCosts || b.retained - a.retained ||
+      Number(b.hasEasyFiveCost) - Number(a.hasEasyFiveCost) ||
+      a.harderFiveCosts - b.harderFiveCosts || b.retained - a.retained ||
       b.points - a.points || a.worn.length - b.worn.length || a.price - b.price;
     if (mode === 'high') return b.highCosts - a.highCosts ||
       Math.min(b.retained, 3) - Math.min(a.retained, 3) || b.fiveCosts - a.fiveCosts ||
@@ -313,6 +323,11 @@
 
   function scan(model, variant, output) {
     const { choices, options, required, selected, counted, stars, badges } = model;
+    const eightCostWeight = units.map(unit => {
+      if (unit.cost === 4) return 2;
+      if (unit.cost < 5) return 0;
+      return options.allowUnlocks && accessibleFiveCosts.has(unit.index) ? 2.8 : -0.8;
+    });
     const highPriority = variant === 'high' || variant === 'highMedley' || variant === 'balanced';
     const width = highPriority ? 220 : variant === 'traits' ? 112 : 136;
     const bins = Array.from({ length: options.population + 1 }, () => new Map());
@@ -383,11 +398,12 @@
           const expenseFactor = variant === 'cheap' ? 0.7 : 0.12;
           const costPriority = highPriority && options.population === 8
             ? Number(nextBoard.some(isBack)) * 4 + Number(nextBoard.some(isFront)) * (variant === 'balanced' ? 15 : 3) +
-              nextBoard.reduce((sum, i) => sum + (units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
+              nextBoard.reduce((sum, i) => sum + eightCostWeight[i], 0)
             : highPriority ? nextHigh * 4.2 + nextRare * 1.65
             : -nextPrice * expenseFactor - nextRare * (variant === 'cheap' ? 2 : 0.5);
+          const unlockPenalty = options.population === 8 && nextBoard.includes(thresh) ? 5 : 0;
           const score = live * 5 + near * (1.85 * gain + 0.15) + strength +
-            kept * selectionFactor + Math.min(options.minimumMedley, nextCounts[medley]) * 3.0 + costPriority;
+            kept * selectionFactor + Math.min(options.minimumMedley, nextCounts[medley]) * 3.0 + costPriority - unlockPenalty;
           const bin = bins[nextSlots];
           bin.set(key, { board: nextBoard, counts: nextCounts, price: nextPrice, high: nextHigh, rare: nextRare, retained: kept, score });
           if (bin.size > width * 14) {
