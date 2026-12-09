@@ -197,7 +197,7 @@
   const front4 = new Set('阿利斯塔 盖伦 蕾欧娜 希瓦娜 锤石 孙悟空 约里克 扎克'.split(' ').map(name => unitByName[name]));
   const isBack = id => back4.has(id);
   const isFront = id => front4.has(id);
-  const special = unit => unit.name === '提莫' || unit.names.includes('国风');
+  const special = unit => akali.includes(unit.index) || unit.name === '提莫' || unit.names.includes('国风');
 
   function rulesFor(options) {
     const selected = new Set(options.medley.filter(id => medleyPool.has(id)));
