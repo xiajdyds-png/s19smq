@@ -186,7 +186,7 @@ footer a:hover{color:var(--ink)}
           </div>
           <p class="hint">单人专属羁绊不计入解锁数，合奏默认不计入。</p>
           <p class="hint" id="unlock-hint"></p>
-          <p class="hint" id="eight-hint" hidden>8 人口至少带一张四费后排，优先配四费前排，尽量用三、四费凑齐九羁绊。</p>
+          <p class="hint" id="eight-hint" hidden>8 人口至少带一张四费后排，优先配四费前排，三费数量不限。</p>
           <div class="optional">
             <button class="add" data-picker="keep" aria-controls="picker" aria-expanded="false" type="button">必留棋子 <span id="keep-count"></span></button>
             <div class="selected" id="keep-list"></div>
@@ -204,6 +204,7 @@ footer a:hover{color:var(--ink)}
       </section>
       <section class="panel results" id="result-panel" aria-labelledby="result-title">
         <div class="panel-head result-head"><h2 id="result-title">解锁方案</h2><div class="result-status" id="result-status" aria-live="polite">等待计算</div></div>
+        <div id="featured" hidden></div>
         <div id="ranking" class="tabs" role="group" aria-label="结果排序" hidden>
           <button data-rank="high" type="button" aria-pressed="true">高费优先</button>
           <button data-rank="recommended" type="button" aria-pressed="false">保留合奏</button>
@@ -520,7 +521,7 @@ footer a:hover{color:var(--ink)}
     const eight = model.options.population === 8;
     const front = eight && board.some(isFront);
     const threes = eight ? board.filter(id => units[id].cost === 3).length : 0;
-    const core = threes + highCosts - fiveCosts;
+    const core = Math.min(4, highCosts - fiveCosts);
     return { eight, front, threes, core, board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
   }
 
@@ -528,7 +529,7 @@ footer a:hover{color:var(--ink)}
     const gap = Math.max(0, goal - a.points) - Math.max(0, goal - b.points);
     if (gap) return gap;
     if (a.eight && mode === 'high') return b.front - a.front || b.core - a.core ||
-      a.fiveCosts - b.fiveCosts || b.threes - a.threes || b.retained - a.retained ||
+      a.fiveCosts - b.fiveCosts || b.retained - a.retained ||
       b.points - a.points || a.worn.length - b.worn.length || a.price - b.price;
     if (mode === 'high') return b.highCosts - a.highCosts ||
       Math.min(b.retained, 3) - Math.min(a.retained, 3) || b.fiveCosts - a.fiveCosts ||
@@ -614,7 +615,7 @@ footer a:hover{color:var(--ink)}
           const expenseFactor = variant === 'cheap' ? 0.7 : 0.12;
           const costPriority = highPriority && options.population === 8
             ? Number(nextBoard.some(isBack)) * 4 + Number(nextBoard.some(isFront)) * (variant === 'balanced' ? 15 : 3) +
-              nextBoard.reduce((sum, i) => sum + (units[i].cost === 3 ? 2.3 : units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
+              nextBoard.reduce((sum, i) => sum + (units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
             : highPriority ? nextHigh * 4.2 + nextRare * 1.65
             : -nextPrice * expenseFactor - nextRare * (variant === 'cheap' ? 2 : 0.5);
           const score = live * 5 + near * (1.85 * gain + 0.15) + strength +
@@ -663,6 +664,22 @@ footer a:hover{color:var(--ink)}
     }
   }
 
+  function featuredPlan(options) {
+    if (options.population !== 8 || !options.allowUnlocks) return null;
+    const board = '金克丝 加里奥 希瓦娜 悠米 布隆 梅尔 卢锡安 安妮'.split(' ').map(name => unitByName[name]).sort((a, b) => a - b);
+    const model = rulesFor({ ...options, emblems: {} });
+    const counts = new Uint8Array(traits.length);
+    for (const id of board) addCounts(counts, units[id], model);
+    const plan = evaluate(board, model, counts);
+    const reasons = [];
+    if (board.some(id => !model.choices.includes(units[id]))) reasons.push('最高费用低于 4 费');
+    const missing = options.keep.filter(id => !board.includes(id)).map(id => units[id].name);
+    if (missing.length) reasons.push('未包含必留棋子' + missing.join('、'));
+    if (plan.medleyCount < options.minimumMedley) reasons.push('未达到 ' + options.minimumMedley + ' 合奏');
+    if (plan.points < goal) reasons.push('未满足九羁绊');
+    return { ...plan, featured: true, conflict: reasons.join('，') };
+  }
+
   function solve(options) {
     const model = rulesFor(options);
     const output = new Map();
@@ -675,12 +692,15 @@ footer a:hover{color:var(--ink)}
       }
       refineHigh(model, output);
     }
+    const pin = featuredPlan(options);
+    if (pin && !pin.conflict) output.set(pin.board.join(','), pin);
     const boards = [...output.values()];
     const eligible = boards.some(board => board.points >= goal)
       ? boards.filter(board => board.points >= goal) : boards;
     const sections = {};
     for (const mode of modes) {
-      const sorted = [...eligible].sort((a, b) => compare(a, b, mode));
+      const sorted = [...eligible].sort((a, b) =>
+        (Number(!!b.featured) - Number(!!a.featured)) || compare(a, b, mode));
       const shortlist = [];
       for (const result of sorted) {
         if (shortlist.some(other => result.board.filter(id => !other.board.includes(id)).length < 2 &&
@@ -693,7 +713,7 @@ footer a:hover{color:var(--ink)}
     return sections;
   }
 
-  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts, isBack, isFront };
+  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts, isBack, isFront, featuredPlan };
   if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
     globalThis.onmessage = ({ data }) => {
       try {
@@ -782,10 +802,17 @@ footer a:hover{color:var(--ink)}
     $('countMedley').checked = state.countMedley;
     $('allowUnlocks').checked = state.allowUnlocks;
     $('manual-unlocks').hidden = state.allowUnlocks;
+    previewFeatured();
     $('eight-hint').hidden = state.population !== 8;
     $('unlock-hint').textContent = state.allowUnlocks
       ? '自动跳过两种形态的阿卡丽、提莫和所有国风棋子。需要其中某张时，可将它设为必留。'
       : '只想用部分解锁卡？在下方「已解锁棋子」中单独选择，或将其设为必留。';
+  }
+
+  function previewFeatured() {
+    const pin = globalThis.S19Solver.featuredPlan(state);
+    $('featured').hidden = !pin;
+    $('featured').innerHTML = pin ? renderPlan(pin, -1) : '';
   }
 
   function change() {
@@ -794,6 +821,8 @@ footer a:hover{color:var(--ink)}
     if (snapshot && JSON.stringify(state) !== snapshot) {
       $('result-status').className = 'result-status warning';
       $('result-status').textContent = '条件已变更，请重新计算';
+      $('ranking').hidden = true;
+      $('results').innerHTML = '';
     } else if (result) {
       renderResults();
     }
@@ -944,16 +973,18 @@ footer a:hover{color:var(--ink)}
     const badgePlan = plan.worn.map(({ trait, unit }) => `${traits[trait].name}给${units[unit].name}`).join('、');
     const kept = state.medley.length ? ` · 保留 ${plan.retained}/${state.medley.length} 张合奏` : '';
     const highBreakdown = [
-      [7, plan.sevenCosts], [5, plan.fiveCosts - plan.sevenCosts], [4, plan.highCosts - plan.fiveCosts], [3, plan.threes]
+      [7, plan.sevenCosts], [5, plan.fiveCosts - plan.sevenCosts], [4, plan.highCosts - plan.fiveCosts], [3, plan.threes], [2, plan.eight ? plan.board.filter(id => units[id].cost === 2).length : 0]
     ].filter(([, count]) => count).map(([cost, count]) => `${count} 张 ${cost} 费`).join(' · ');
     return `<article class="solution">
-      <div class="solution-head"><div><h3 class="solution-title">${index === 0 ? '首选阵容' : `备选 ${index}`}<span class="score ${qualified ? '' : 'near'}">${plan.points} 羁绊</span></h3>
+      <div class="solution-head"><div><h3 class="solution-title">${plan.featured ? '金克丝九羁绊' : index === 0 ? '首选阵容' : `备选 ${index}`}<span class="score ${qualified ? '' : 'near'}">${plan.points} 羁绊</span></h3>
       <p class="solution-meta">${plan.population} 人口 · ${plan.price} 金币（各买 1 张）${kept}</p>
       ${highBreakdown ? `<p class="fee-breakdown">${highBreakdown}</p>` : ''}</div>
       <button class="quiet" type="button" data-copy="${index}">复制</button></div>
+      ${plan.featured ? '<p class="sub-note">无需合奏或纹章，八人口即可凑齐九羁绊。保留这八张牌升到 9 级。</p>' : ''}
+      ${plan.conflict ? '<p class="sub-note" style="color:var(--gold)">仅供参考 · ' + plan.conflict + '</p>' : ''}
       <div class="lineup">${cards}</div>
       <div class="eligible">${active}</div>
-      ${badgePlan ? `<p class="sub-note"><strong>纹章分配</strong> · ${badgePlan}</p>` : '<p class="sub-note">此阵容无需佩戴纹章。</p>'}
+      ${plan.featured ? '' : badgePlan ? `<p class="sub-note"><strong>纹章分配</strong> · ${badgePlan}</p>` : '<p class="sub-note">此阵容无需佩戴纹章。</p>'}
       </article>`;
   }
 
@@ -962,8 +993,9 @@ footer a:hover{color:var(--ink)}
     const top = plans[0];
     const stale = JSON.stringify(state) !== snapshot;
     if (stale) return;
+    $('featured').hidden = !state.allowUnlocks || state.population !== 8 || !!top?.featured;
     $('ranking').hidden = !top;
-    $('ranking').querySelector('[data-rank="high"]').textContent = state.population === 8 ? '三四费优先' : '高费优先';
+    $('ranking').querySelector('[data-rank="high"]').textContent = state.population === 8 ? '八人口推荐' : '高费优先';
     for (const button of $('ranking').querySelectorAll('[data-rank]')) button.setAttribute('aria-pressed', button.dataset.rank === ranking);
     $('result-status').className = `result-status ${top && top.points >= 9 ? 'success' : 'warning'}`;
     $('result-status').textContent = !top ? '暂无匹配阵容' : top.points >= 9 ? '满足九羁绊' : `还差 ${9 - top.points} 个羁绊`;
@@ -1000,6 +1032,7 @@ footer a:hover{color:var(--ink)}
     result = null;
     ranking = 'high';
     snapshot = JSON.stringify(state);
+    previewFeatured();
     if (!matchingMedleyGroups(state.medley).length) {
       $('ranking').hidden = true;
       $('result-status').className = 'result-status warning';
@@ -1024,7 +1057,7 @@ footer a:hover{color:var(--ink)}
       return;
     }
     try {
-      if (!background) background = new Worker('worker.js?v=exclude-akali');
+      if (!background) background = new Worker('worker.js?v=jinx-eight');
       background.onmessage = event => finish(event.data);
       background.onerror = event => {
         event.preventDefault();
@@ -1039,8 +1072,10 @@ footer a:hover{color:var(--ink)}
   }
 
   async function copyPlan(button) {
-    if (!result || JSON.stringify(state) !== snapshot) return;
-    const plan = result[ranking][Number(button.dataset.copy)];
+    const index = Number(button.dataset.copy);
+    if (index !== -1 && (!result || JSON.stringify(state) !== snapshot)) return;
+    const plan = index === -1 ? globalThis.S19Solver.featuredPlan(state) : result[ranking][index];
+    if (!plan) return;
     const instructions = plan.worn.map(({ trait, unit }) => `${traits[trait].name}给${units[unit].name}`).join('、');
     const text = [
       `S19 史密奇 · ${plan.population} 人口 · ${plan.points} 个解锁羁绊`,
