@@ -181,11 +181,12 @@ footer a:hover{color:var(--ink)}
             <label>合奏要求<select id="minimumMedley"><option value="0">尽量保留</option><option value="3">至少开 3 合奏</option><option value="5">至少开 5 合奏</option></select></label>
             <div class="checks">
               <label class="check"><input type="checkbox" id="countMedley"> 将合奏计入解锁数</label>
-              <label class="check"><input type="checkbox" id="allowUnlocks" aria-describedby="unlock-hint"> 允许加入解锁卡</label>
+              <label class="check"><input type="checkbox" id="allowUnlocks" aria-describedby="unlock-hint"> <span>允许加入解锁卡<small style="display:block;color:var(--muted);line-height:1.55">（特殊除外如国风棋子，提莫）</small></span></label>
             </div>
           </div>
           <p class="hint">单人专属羁绊不计入解锁数，合奏默认不计入。</p>
           <p class="hint" id="unlock-hint"></p>
+          <p class="hint" id="eight-hint" hidden>8 人口至少带一张四费后排，优先配四费前排，尽量用三、四费凑齐九羁绊。</p>
           <div class="optional">
             <button class="add" data-picker="keep" aria-controls="picker" aria-expanded="false" type="button">必留棋子 <span id="keep-count"></span></button>
             <div class="selected" id="keep-list"></div>
@@ -423,6 +424,11 @@ footer a:hover{color:var(--ink)}
   const kda = traitByName['K/DA'];
   const akali = [unitByName['阿卡丽（K/DA）'], unitByName['阿卡丽（真实伤害）']];
   const goal = 9;
+  const back4 = new Set('阿狸 拉露恩 阿萝拉 烬 金克丝 凯尔 梅尔 薇恩 霞 悠米'.split(' ').map(name => unitByName[name]));
+  const front4 = new Set('阿利斯塔 盖伦 蕾欧娜 希瓦娜 锤石 孙悟空 约里克 扎克'.split(' ').map(name => unitByName[name]));
+  const isBack = id => back4.has(id);
+  const isFront = id => front4.has(id);
+  const special = unit => unit.name === '提莫' || unit.names.includes('国风');
 
   function rulesFor(options) {
     const selected = new Set(options.medley.filter(id => medleyPool.has(id)));
@@ -434,8 +440,8 @@ footer a:hover{color:var(--ink)}
       return trait.emblem ? Math.max(0, Math.min(3, Math.floor(value))) : 0;
     });
     const choices = units.filter(unit => unit.name !== '史密奇' &&
-      (required.has(unit.index) || (unit.cost <= options.cost &&
-        (!unit.locked || unlocked.has(unit.index)))));
+      (required.has(unit.index) || ((!options.allowUnlocks || !special(unit)) && unit.cost <= options.cost &&
+        (!unit.locked || options.allowUnlocks || unlocked.has(unit.index)))));
     const byUnit = units.map(unit => {
       const ids = unit.traits.filter(id => id !== medley);
       if (selected.has(unit.index) || unit.name === '娑娜') ids.push(medley);
@@ -511,12 +517,19 @@ footer a:hover{color:var(--ink)}
     const fiveCosts = board.filter(id => units[id].cost >= 5).length;
     const sevenCosts = board.filter(id => units[id].cost === 7).length;
     const medleyCount = counts[medley];
-    return { board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
+    const eight = model.options.population === 8;
+    const front = eight && board.some(isFront);
+    const threes = eight ? board.filter(id => units[id].cost === 3).length : 0;
+    const core = threes + highCosts - fiveCosts;
+    return { eight, front, threes, core, board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
   }
 
   function compare(a, b, mode) {
     const gap = Math.max(0, goal - a.points) - Math.max(0, goal - b.points);
     if (gap) return gap;
+    if (a.eight && mode === 'high') return b.front - a.front || b.core - a.core ||
+      a.fiveCosts - b.fiveCosts || b.threes - a.threes || b.retained - a.retained ||
+      b.points - a.points || a.worn.length - b.worn.length || a.price - b.price;
     if (mode === 'high') return b.highCosts - a.highCosts ||
       Math.min(b.retained, 3) - Math.min(a.retained, 3) || b.fiveCosts - a.fiveCosts ||
       b.sevenCosts - a.sevenCosts || b.retained - a.retained || b.points - a.points ||
@@ -531,7 +544,7 @@ footer a:hover{color:var(--ink)}
 
   function scan(model, variant, output) {
     const { choices, options, required, selected, counted, stars, badges } = model;
-    const highPriority = variant === 'high' || variant === 'highMedley';
+    const highPriority = variant === 'high' || variant === 'highMedley' || variant === 'balanced';
     const width = highPriority ? 220 : variant === 'traits' ? 112 : 136;
     const bins = Array.from({ length: options.population + 1 }, () => new Map());
     const startBoard = [...required].sort((a, b) => a - b);
@@ -557,7 +570,7 @@ footer a:hover{color:var(--ink)}
       bins[slots].clear();
       for (const [signature, state] of pending.slice(0, width)) {
         const { board, counts, price, high, rare, retained } = state;
-        if (slots >= 4 && counts[medley] >= options.minimumMedley && output.get(signature) === undefined) {
+        if (slots >= 4 && (options.population !== 8 || board.some(isBack)) && counts[medley] >= options.minimumMedley && output.get(signature) === undefined) {
           output.set(signature, evaluate(board, model, counts));
         }
         if (slots === options.population || counts[medley] + options.population - slots < options.minimumMedley) continue;
@@ -566,6 +579,7 @@ footer a:hover{color:var(--ink)}
           const nextSlots = slots + unit.slots;
           if (nextSlots > options.population || board.includes(id) ||
             (id === akali[0] && board.includes(akali[1])) || (id === akali[1] && board.includes(akali[0]))) continue;
+          if (options.population === 8 && nextSlots === 8 && !isBack(id) && !board.some(isBack)) continue;
           const nextBoard = [...board];
           const after = nextBoard.findIndex(member => member > id);
           if (after < 0) nextBoard.push(id);
@@ -598,7 +612,10 @@ footer a:hover{color:var(--ink)}
           const gain = nextSlots === options.population ? 0 : 1;
           const selectionFactor = variant === 'highMedley' ? 2.8 : variant === 'recommended' ? 2.6 : 0.48;
           const expenseFactor = variant === 'cheap' ? 0.7 : 0.12;
-          const costPriority = highPriority ? nextHigh * 4.2 + nextRare * 1.65
+          const costPriority = highPriority && options.population === 8
+            ? Number(nextBoard.some(isBack)) * 4 + Number(nextBoard.some(isFront)) * (variant === 'balanced' ? 15 : 3) +
+              nextBoard.reduce((sum, i) => sum + (units[i].cost === 3 ? 2.3 : units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
+            : highPriority ? nextHigh * 4.2 + nextRare * 1.65
             : -nextPrice * expenseFactor - nextRare * (variant === 'cheap' ? 2 : 0.5);
           const score = live * 5 + near * (1.85 * gain + 0.15) + strength +
             kept * selectionFactor + Math.min(options.minimumMedley, nextCounts[medley]) * 3.0 + costPriority;
@@ -625,9 +642,9 @@ footer a:hover{color:var(--ink)}
           const remaining = seed.board.filter(id => id !== remove);
           const available = model.options.population - seed.population + (units[remove]?.slots || 0);
           for (const unit of model.choices) {
-            if (unit.cost < 4 || unit.slots > available || seed.board.includes(unit.index)) continue;
+            if (unit.cost < (model.options.population === 8 ? 3 : 4) || unit.slots > available || seed.board.includes(unit.index)) continue;
             const board = [...remaining, unit.index].sort((a, b) => a - b);
-            if (akali.every(id => board.includes(id))) continue;
+            if ((model.options.population === 8 && !board.some(isBack)) || akali.every(id => board.includes(id))) continue;
             const signature = board.join(',');
             if (visited.has(signature)) continue;
             visited.add(signature);
@@ -653,6 +670,9 @@ footer a:hover{color:var(--ink)}
     for (const variant of modes) scan(model, variant, output);
     if (options.cost >= 4) {
       if (model.selected.size) scan(model, 'highMedley', output);
+      if (options.population === 8 && ![...output.values()].some(p => p.points >= goal && p.front)) {
+        scan(model, 'balanced', output);
+      }
       refineHigh(model, output);
     }
     const boards = [...output.values()];
@@ -673,7 +693,7 @@ footer a:hover{color:var(--ink)}
     return sections;
   }
 
-  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts };
+  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts, isBack, isFront };
   if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
     globalThis.onmessage = ({ data }) => {
       try {
@@ -762,8 +782,9 @@ footer a:hover{color:var(--ink)}
     $('countMedley').checked = state.countMedley;
     $('allowUnlocks').checked = state.allowUnlocks;
     $('manual-unlocks').hidden = state.allowUnlocks;
+    $('eight-hint').hidden = state.population !== 8;
     $('unlock-hint').textContent = state.allowUnlocks
-      ? '除史密奇外，解锁卡均可参与推荐，仍优先高费卡。上场前请确认已解锁。'
+      ? '自动跳过提莫和所有国风棋子。需要其中某张时，可将它设为必留。'
       : '只想用部分解锁卡？在下方「已解锁棋子」中单独选择，或将其设为必留。';
   }
 
@@ -909,7 +930,8 @@ footer a:hover{color:var(--ink)}
     const cards = pieces.map(id => {
       const unit = units[id];
       const assigned = plan.worn.filter(entry => entry.unit === id).map(entry => traits[entry.trait].name);
-      const flags = [unit.locked ? (state.unlocked.includes(id) ? '已解锁' : '解锁卡') : '', isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', state.stars[id] ? `${state.stars[id]}★` : ''].filter(Boolean);
+      const position = state.population === 8 ? (globalThis.S19Solver.isBack(id) ? '四费后排' : globalThis.S19Solver.isFront(id) ? '四费前排' : '') : '';
+      const flags = [position, unit.locked ? (state.unlocked.includes(id) ? '已解锁' : '解锁卡') : '', isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', state.stars[id] ? `${state.stars[id]}★` : ''].filter(Boolean);
       return `<div class="unit-card ${isMedley(id) ? 'medley' : ''}" style="--tier:${tierColors[unit.cost]}">
         <span class="unit-fee" aria-label="${unit.cost} 费">${unit.cost}</span>
         <div><b>${unit.name}</b>${flags.length ? `<small>${flags.join(' · ')}</small>` : ''}
@@ -922,7 +944,7 @@ footer a:hover{color:var(--ink)}
     const badgePlan = plan.worn.map(({ trait, unit }) => `${traits[trait].name}给${units[unit].name}`).join('、');
     const kept = state.medley.length ? ` · 保留 ${plan.retained}/${state.medley.length} 张合奏` : '';
     const highBreakdown = [
-      [7, plan.sevenCosts], [5, plan.fiveCosts - plan.sevenCosts], [4, plan.highCosts - plan.fiveCosts]
+      [7, plan.sevenCosts], [5, plan.fiveCosts - plan.sevenCosts], [4, plan.highCosts - plan.fiveCosts], [3, plan.threes]
     ].filter(([, count]) => count).map(([cost, count]) => `${count} 张 ${cost} 费`).join(' · ');
     return `<article class="solution">
       <div class="solution-head"><div><h3 class="solution-title">${index === 0 ? '首选阵容' : `备选 ${index}`}<span class="score ${qualified ? '' : 'near'}">${plan.points} 羁绊</span></h3>
@@ -941,12 +963,14 @@ footer a:hover{color:var(--ink)}
     const stale = JSON.stringify(state) !== snapshot;
     if (stale) return;
     $('ranking').hidden = !top;
+    $('ranking').querySelector('[data-rank="high"]').textContent = state.population === 8 ? '三四费优先' : '高费优先';
     for (const button of $('ranking').querySelectorAll('[data-rank]')) button.setAttribute('aria-pressed', button.dataset.rank === ranking);
     $('result-status').className = `result-status ${top && top.points >= 9 ? 'success' : 'warning'}`;
     $('result-status').textContent = !top ? '暂无匹配阵容' : top.points >= 9 ? '满足九羁绊' : `还差 ${9 - top.points} 个羁绊`;
     $('results').innerHTML = top ? plans.slice(0, 2).map(renderPlan).join('') +
       (plans.length > 2 ? `<details class="more"><summary>展开另外 ${plans.length - 2} 套阵容</summary>${plans.slice(2).map((plan, index) => renderPlan(plan, index + 2)).join('')}</details>` : '') +
       '<p class="more">达到 9 级后上齐阵容、装好纹章，再刷新商店。</p>' :
+      state.population === 8 ? '<div class="blank"><p>没有匹配的 8 人口阵容</p><span>至少需要一张四费后排。请检查最高费用、必留棋子和合奏要求。</span></div>' :
       '<div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>当前条件下没找到阵容</p><span>可放宽合奏要求、取消部分必留棋子，或增加可用棋子。</span></div>';
   }
 
@@ -990,9 +1014,6 @@ footer a:hover{color:var(--ink)}
     $('result-status').textContent = '正在计算…';
     $('results').innerHTML = '<div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>正在配对棋子和纹章</p></div>';
     const task = { key, options: JSON.parse(snapshot) };
-    if (task.options.allowUnlocks) {
-      task.options.unlocked = units.filter(unit => unit.locked && unit.name !== '史密奇').map(unit => unit.index);
-    }
     const onMain = () => setTimeout(() => {
       if (task.key !== key) return;
       try { finish({ key: task.key, results: globalThis.S19Solver.solve(task.options) }); }
@@ -1003,7 +1024,7 @@ footer a:hover{color:var(--ink)}
       return;
     }
     try {
-      if (!background) background = new Worker('worker.js');
+      if (!background) background = new Worker('worker.js?v=5b90795');
       background.onmessage = event => finish(event.data);
       background.onerror = event => {
         event.preventDefault();
