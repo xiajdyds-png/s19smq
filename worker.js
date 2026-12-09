@@ -193,6 +193,11 @@
   const kda = traitByName['K/DA'];
   const akali = [unitByName['阿卡丽（K/DA）'], unitByName['阿卡丽（真实伤害）']];
   const goal = 9;
+  const back4 = new Set('阿狸 拉露恩 阿萝拉 烬 金克丝 凯尔 梅尔 薇恩 霞 悠米'.split(' ').map(name => unitByName[name]));
+  const front4 = new Set('阿利斯塔 盖伦 蕾欧娜 希瓦娜 锤石 孙悟空 约里克 扎克'.split(' ').map(name => unitByName[name]));
+  const isBack = id => back4.has(id);
+  const isFront = id => front4.has(id);
+  const special = unit => unit.name === '提莫' || unit.names.includes('国风');
 
   function rulesFor(options) {
     const selected = new Set(options.medley.filter(id => medleyPool.has(id)));
@@ -204,8 +209,8 @@
       return trait.emblem ? Math.max(0, Math.min(3, Math.floor(value))) : 0;
     });
     const choices = units.filter(unit => unit.name !== '史密奇' &&
-      (required.has(unit.index) || (unit.cost <= options.cost &&
-        (!unit.locked || unlocked.has(unit.index)))));
+      (required.has(unit.index) || ((!options.allowUnlocks || !special(unit)) && unit.cost <= options.cost &&
+        (!unit.locked || options.allowUnlocks || unlocked.has(unit.index)))));
     const byUnit = units.map(unit => {
       const ids = unit.traits.filter(id => id !== medley);
       if (selected.has(unit.index) || unit.name === '娑娜') ids.push(medley);
@@ -281,12 +286,19 @@
     const fiveCosts = board.filter(id => units[id].cost >= 5).length;
     const sevenCosts = board.filter(id => units[id].cost === 7).length;
     const medleyCount = counts[medley];
-    return { board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
+    const eight = model.options.population === 8;
+    const front = eight && board.some(isFront);
+    const threes = eight ? board.filter(id => units[id].cost === 3).length : 0;
+    const core = threes + highCosts - fiveCosts;
+    return { eight, front, threes, core, board, population, active, points, retained, medleyCount, price, highCosts, fiveCosts, sevenCosts, worn };
   }
 
   function compare(a, b, mode) {
     const gap = Math.max(0, goal - a.points) - Math.max(0, goal - b.points);
     if (gap) return gap;
+    if (a.eight && mode === 'high') return b.front - a.front || b.core - a.core ||
+      a.fiveCosts - b.fiveCosts || b.threes - a.threes || b.retained - a.retained ||
+      b.points - a.points || a.worn.length - b.worn.length || a.price - b.price;
     if (mode === 'high') return b.highCosts - a.highCosts ||
       Math.min(b.retained, 3) - Math.min(a.retained, 3) || b.fiveCosts - a.fiveCosts ||
       b.sevenCosts - a.sevenCosts || b.retained - a.retained || b.points - a.points ||
@@ -301,7 +313,7 @@
 
   function scan(model, variant, output) {
     const { choices, options, required, selected, counted, stars, badges } = model;
-    const highPriority = variant === 'high' || variant === 'highMedley';
+    const highPriority = variant === 'high' || variant === 'highMedley' || variant === 'balanced';
     const width = highPriority ? 220 : variant === 'traits' ? 112 : 136;
     const bins = Array.from({ length: options.population + 1 }, () => new Map());
     const startBoard = [...required].sort((a, b) => a - b);
@@ -327,7 +339,7 @@
       bins[slots].clear();
       for (const [signature, state] of pending.slice(0, width)) {
         const { board, counts, price, high, rare, retained } = state;
-        if (slots >= 4 && counts[medley] >= options.minimumMedley && output.get(signature) === undefined) {
+        if (slots >= 4 && (options.population !== 8 || board.some(isBack)) && counts[medley] >= options.minimumMedley && output.get(signature) === undefined) {
           output.set(signature, evaluate(board, model, counts));
         }
         if (slots === options.population || counts[medley] + options.population - slots < options.minimumMedley) continue;
@@ -336,6 +348,7 @@
           const nextSlots = slots + unit.slots;
           if (nextSlots > options.population || board.includes(id) ||
             (id === akali[0] && board.includes(akali[1])) || (id === akali[1] && board.includes(akali[0]))) continue;
+          if (options.population === 8 && nextSlots === 8 && !isBack(id) && !board.some(isBack)) continue;
           const nextBoard = [...board];
           const after = nextBoard.findIndex(member => member > id);
           if (after < 0) nextBoard.push(id);
@@ -368,7 +381,10 @@
           const gain = nextSlots === options.population ? 0 : 1;
           const selectionFactor = variant === 'highMedley' ? 2.8 : variant === 'recommended' ? 2.6 : 0.48;
           const expenseFactor = variant === 'cheap' ? 0.7 : 0.12;
-          const costPriority = highPriority ? nextHigh * 4.2 + nextRare * 1.65
+          const costPriority = highPriority && options.population === 8
+            ? Number(nextBoard.some(isBack)) * 4 + Number(nextBoard.some(isFront)) * (variant === 'balanced' ? 15 : 3) +
+              nextBoard.reduce((sum, i) => sum + (units[i].cost === 3 ? 2.3 : units[i].cost === 4 ? 2 : units[i].cost >= 5 ? -0.8 : 0), 0)
+            : highPriority ? nextHigh * 4.2 + nextRare * 1.65
             : -nextPrice * expenseFactor - nextRare * (variant === 'cheap' ? 2 : 0.5);
           const score = live * 5 + near * (1.85 * gain + 0.15) + strength +
             kept * selectionFactor + Math.min(options.minimumMedley, nextCounts[medley]) * 3.0 + costPriority;
@@ -395,9 +411,9 @@
           const remaining = seed.board.filter(id => id !== remove);
           const available = model.options.population - seed.population + (units[remove]?.slots || 0);
           for (const unit of model.choices) {
-            if (unit.cost < 4 || unit.slots > available || seed.board.includes(unit.index)) continue;
+            if (unit.cost < (model.options.population === 8 ? 3 : 4) || unit.slots > available || seed.board.includes(unit.index)) continue;
             const board = [...remaining, unit.index].sort((a, b) => a - b);
-            if (akali.every(id => board.includes(id))) continue;
+            if ((model.options.population === 8 && !board.some(isBack)) || akali.every(id => board.includes(id))) continue;
             const signature = board.join(',');
             if (visited.has(signature)) continue;
             visited.add(signature);
@@ -423,6 +439,9 @@
     for (const variant of modes) scan(model, variant, output);
     if (options.cost >= 4) {
       if (model.selected.size) scan(model, 'highMedley', output);
+      if (options.population === 8 && ![...output.values()].some(p => p.points >= goal && p.front)) {
+        scan(model, 'balanced', output);
+      }
       refineHigh(model, output);
     }
     const boards = [...output.values()];
@@ -443,7 +462,7 @@
     return sections;
   }
 
-  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts };
+  globalThis.S19Solver = { solve, evaluate, rulesFor, addCounts, isBack, isFront };
   if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
     globalThis.onmessage = ({ data }) => {
       try {
