@@ -65,7 +65,8 @@ h3{font-size:1rem}
 summary{cursor:pointer;color:#d1d9ed;font-size:.88rem}
 .option-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:9px;row-gap:11px;margin-top:12px}
 .option-grid label{display:grid;gap:4px;color:#d1d9ed;font-size:.83rem}
-.option-grid .check{display:flex;align-items:center;gap:6px;line-height:1.35}
+.option-grid .checks{display:grid;align-content:center;gap:2px}
+.option-grid .check{display:flex;cursor:pointer;min-height:42px;align-items:center;gap:6px;line-height:1.35}
 select{appearance:none;background:#111728 linear-gradient(45deg,transparent 48%,#a8b4d0 49% 60%,transparent 61%) right 11px center/7px 7px no-repeat;color:var(--ink);border:1px solid #35425e;padding:7px 22px 7px 8px;border-radius:7px;width:100%}
 input[type="checkbox"]{accent-color:var(--accent);width:1rem;height:1rem;flex:none}
 .optional .add{text-align:left;margin-top:8px}
@@ -178,14 +179,20 @@ footer a:hover{color:var(--ink)}
             <label>人口上限<select id="population"><option value="9">9 人口</option><option value="10">10 人口</option><option value="11">11 人口</option><option value="12">12 人口</option></select></label>
             <label>最高费用<select id="cost"><option value="3">3 费</option><option value="4">4 费</option><option value="5">5 费</option><option value="7" selected>7 费</option></select></label>
             <label>合奏要求<select id="minimumMedley"><option value="0">尽量保留</option><option value="3">至少开 3 合奏</option><option value="5">至少开 5 合奏</option></select></label>
-            <label class="check"><input type="checkbox" id="countMedley"> 将合奏计入解锁数</label>
+            <div class="checks">
+              <label class="check"><input type="checkbox" id="countMedley"> 将合奏计入解锁数</label>
+              <label class="check"><input type="checkbox" id="allowUnlocks" aria-describedby="unlock-hint"> 允许加入解锁卡</label>
+            </div>
           </div>
-          <p class="hint">默认按保守口径计算，单人专属羁绊和合奏不计入九羁绊。普通候选默认仅用商店直接可买的牌。</p>
+          <p class="hint">单人专属羁绊不计入解锁数，合奏默认不计入。</p>
+          <p class="hint" id="unlock-hint"></p>
           <div class="optional">
             <button class="add" data-picker="keep" aria-controls="picker" aria-expanded="false" type="button">必留棋子 <span id="keep-count"></span></button>
             <div class="selected" id="keep-list"></div>
+            <div id="manual-unlocks">
             <button class="add" data-picker="unlocked" aria-controls="picker" aria-expanded="false" type="button">已解锁棋子 <span id="unlocked-count"></span></button>
             <div class="selected" id="unlocked-list"></div>
+            </div>
             <button class="add" data-picker="stars" aria-controls="picker" aria-expanded="false" type="button">标记 2 星 / 3 星 <span id="stars-count"></span></button>
             <div class="selected" id="stars-list"></div>
             <p class="hint">K/DA 按总星级计算。未标记棋子按 1 星，K/DA 纹章按佩戴者星级计算。</p>
@@ -691,7 +698,7 @@ footer a:hover{color:var(--ink)}
   const tierColors = { 1: '#adbbcf', 2: '#7bdab1', 3: '#76b7fa', 4: '#d3a8ff', 5: '#f3cf76', 7: '#f9a6c6' };
   const clean = () => ({
     medley: [], emblems: {}, keep: [], unlocked: [], stars: {},
-    population: 9, cost: 7, minimumMedley: 0, countMedley: false
+    population: 9, cost: 7, minimumMedley: 0, countMedley: false, allowUnlocks: false
   });
   const storageKey = 's19-smeech-19.1-v1';
   let state = readState();
@@ -720,7 +727,8 @@ footer a:hover{color:var(--ink)}
         population: [9, 10, 11, 12].includes(saved.population) ? saved.population : 9,
         cost: [3, 4, 5, 7].includes(saved.cost) ? saved.cost : 7,
         minimumMedley: [0, 3, 5].includes(saved.minimumMedley) ? saved.minimumMedley : 0,
-        countMedley: saved.countMedley === true
+        countMedley: saved.countMedley === true,
+        allowUnlocks: saved.allowUnlocks === true
       };
     } catch {
       return clean();
@@ -752,6 +760,11 @@ footer a:hover{color:var(--ink)}
     }
     for (const name of ['population', 'cost', 'minimumMedley']) $(name).value = state[name];
     $('countMedley').checked = state.countMedley;
+    $('allowUnlocks').checked = state.allowUnlocks;
+    $('manual-unlocks').hidden = state.allowUnlocks;
+    $('unlock-hint').textContent = state.allowUnlocks
+      ? '除史密奇外，解锁卡均可参与推荐，仍优先高费卡。上场前请确认已解锁。'
+      : '只想用部分解锁卡？在下方「已解锁棋子」中单独选择，或将其设为必留。';
   }
 
   function change() {
@@ -896,7 +909,7 @@ footer a:hover{color:var(--ink)}
     const cards = pieces.map(id => {
       const unit = units[id];
       const assigned = plan.worn.filter(entry => entry.unit === id).map(entry => traits[entry.trait].name);
-      const flags = [isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', state.stars[id] ? `${state.stars[id]}★` : ''].filter(Boolean);
+      const flags = [unit.locked ? (state.unlocked.includes(id) ? '已解锁' : '解锁卡') : '', isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', state.stars[id] ? `${state.stars[id]}★` : ''].filter(Boolean);
       return `<div class="unit-card ${isMedley(id) ? 'medley' : ''}" style="--tier:${tierColors[unit.cost]}">
         <span class="unit-fee" aria-label="${unit.cost} 费">${unit.cost}</span>
         <div><b>${unit.name}</b>${flags.length ? `<small>${flags.join(' · ')}</small>` : ''}
@@ -977,6 +990,9 @@ footer a:hover{color:var(--ink)}
     $('result-status').textContent = '正在计算…';
     $('results').innerHTML = '<div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>正在配对棋子和纹章</p></div>';
     const task = { key, options: JSON.parse(snapshot) };
+    if (task.options.allowUnlocks) {
+      task.options.unlocked = units.filter(unit => unit.locked && unit.name !== '史密奇').map(unit => unit.index);
+    }
     const onMain = () => setTimeout(() => {
       if (task.key !== key) return;
       try { finish({ key: task.key, results: globalThis.S19Solver.solve(task.options) }); }
@@ -1079,14 +1095,15 @@ footer a:hover{color:var(--ink)}
     state[id] = Number(event.target.value);
     change();
   });
-  $('countMedley').addEventListener('change', event => {
-    state.countMedley = event.target.checked;
+  for (const id of ['countMedley', 'allowUnlocks']) $(id).addEventListener('change', event => {
+    if (id === 'allowUnlocks' && pickerMode === 'unlocked') closePicker(false);
+    state[id] = event.target.checked;
     change();
   });
   $('calculate').addEventListener('click', calculate);
   $('sample').addEventListener('click', () => {
     closePicker(false);
-    state = clean();
+    state = { ...clean(), allowUnlocks: state.allowUnlocks };
     state.medley = example.map(name => unitByName[name]);
     state.emblems[traitByName['爵士乐']] = 1;
     change();
