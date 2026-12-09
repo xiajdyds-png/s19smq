@@ -181,7 +181,7 @@ footer a:hover{color:var(--ink)}
             <label>合奏要求<select id="minimumMedley"><option value="0">尽量保留</option><option value="3">至少开 3 合奏</option><option value="5">至少开 5 合奏</option></select></label>
             <div class="checks">
               <label class="check"><input type="checkbox" id="countMedley"> 将合奏计入解锁数</label>
-              <label class="check"><input type="checkbox" id="allowUnlocks" aria-describedby="unlock-hint"> <span>允许加入解锁卡<small style="display:block;color:var(--muted);line-height:1.55">（特殊除外如国风棋子，提莫）</small></span></label>
+              <label class="check"><input type="checkbox" id="allowUnlocks" aria-describedby="unlock-hint"> <span>允许加入解锁卡<small style="display:block;color:var(--muted);line-height:1.55">（国风棋子、提莫、阿卡丽除外）</small></span></label>
             </div>
           </div>
           <p class="hint">单人专属羁绊不计入解锁数，合奏默认不计入。</p>
@@ -428,7 +428,7 @@ footer a:hover{color:var(--ink)}
   const front4 = new Set('阿利斯塔 盖伦 蕾欧娜 希瓦娜 锤石 孙悟空 约里克 扎克'.split(' ').map(name => unitByName[name]));
   const isBack = id => back4.has(id);
   const isFront = id => front4.has(id);
-  const special = unit => unit.name === '提莫' || unit.names.includes('国风');
+  const special = unit => akali.includes(unit.index) || unit.name === '提莫' || unit.names.includes('国风');
 
   function rulesFor(options) {
     const selected = new Set(options.medley.filter(id => medleyPool.has(id)));
@@ -784,7 +784,7 @@ footer a:hover{color:var(--ink)}
     $('manual-unlocks').hidden = state.allowUnlocks;
     $('eight-hint').hidden = state.population !== 8;
     $('unlock-hint').textContent = state.allowUnlocks
-      ? '自动跳过提莫和所有国风棋子。需要其中某张时，可将它设为必留。'
+      ? '自动跳过两种形态的阿卡丽、提莫和所有国风棋子。需要其中某张时，可将它设为必留。'
       : '只想用部分解锁卡？在下方「已解锁棋子」中单独选择，或将其设为必留。';
   }
 
@@ -1024,7 +1024,7 @@ footer a:hover{color:var(--ink)}
       return;
     }
     try {
-      if (!background) background = new Worker('worker.js?v=5b90795');
+      if (!background) background = new Worker('worker.js?v=exclude-akali');
       background.onmessage = event => finish(event.data);
       background.onerror = event => {
         event.preventDefault();
