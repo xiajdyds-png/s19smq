@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101014">
+  <meta name="theme-color" content="#030304">
   <meta name="description" content="输入本局合奏棋子和已有纹章，计算能解锁史密奇的 S19 九羁绊阵容和纹章分配。">
   <title>S19 史密奇阵容计算器</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M3%2016v8m8-16v21M19%204v32m8-25v21m8-16v8%22%20fill%3D%22none%22%20stroke%3D%22%23bcaafa%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%225.5%22%20transform%3D%22translate(4%200)%20skewX(-9)%22%2F%3E%3C%2Fsvg%3E">
   <style>
-/* Product UI · 4/8 spacing, system type, opaque surfaces */
 :root {
   color-scheme: dark;
   --bg: #101014;
@@ -64,67 +63,142 @@ a { color: var(--action); text-decoration: none }
 ::selection { color: var(--ink); background: #635185 }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden }
 .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
-.quiet { color: var(--muted); gap: 6px; min-width: 44px; padding-inline: 4px }
-.quiet .icon { width: 18px; height: 18px }
-.shell {
-  max-width: calc(1120px + var(--gutter)*2);
-  padding-inline: max(var(--gutter),env(safe-area-inset-left)) max(var(--gutter),env(safe-area-inset-right));
-  margin-inline: auto;
+
+/* The workspace shares a dark canvas with the artwork, and becomes the
+   narrow column of a split view once the first lineup is available. */
+:root {
+  --bg:#000; --panel:#18181b; --raised:#29292e; --sheet:#1a1a1e;
+  --ink:#f5f5f7; --muted:#aaaab4; --line:#ffffff1c;
+  --accent:#c5b5fb; --action:#d1c4ff; --on-accent:#211a32; --tint:#2d283c;
+  --gold:#f4d698; --lg:24px; --regular:clamp(20px,2.5vw,32px);
+  --spring:cubic-bezier(.18,.81,.22,1);
 }
-.top { padding-top: env(safe-area-inset-top); border-bottom: 1px solid #ffffff12 }
-.bar { min-height: 80px; gap: 12px }
-.mark { width: 36px; height: 36px; flex: none }
-.season, #picker-done { flex: none; white-space: nowrap }
-.form { container-type: inline-size }
-.season { font-size: var(--note); font-weight: 600; line-height: 1.25; color: var(--action); border-radius: var(--xs); background: var(--tint); padding: 4px 8px }
-#help { margin-inline-start: auto }
-#help .icon { width: 20px; height: 20px }
+html { background:var(--bg); scrollbar-color:#3b3b41 var(--bg); overflow-x:clip }
+body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif }
+.orbit,.record { transition:translate .36s var(--spring),rotate .36s var(--spring) }
+body { min-height:100vh; min-height:100svh; -webkit-font-smoothing:antialiased }
+button, summary { font-family:inherit }
+button { transition:transform .24s var(--spring), background-color .16s, color .16s, opacity .16s }
+button:active, summary:active { transform:scale(.975); transition-duration:70ms; filter:none }
+.icon { stroke-width:1.7 }
+.quiet { min-width:44px; padding-inline:4px; color:var(--muted); gap:7px }
+.quiet .icon { width:18px; height:18px }
+.shell { max-width:calc(1120px + var(--gutter) * 2); margin-inline:auto;
+  padding-inline:max(var(--gutter),env(safe-area-inset-left)) max(var(--gutter),env(safe-area-inset-right)) }
+.top { padding-top:env(safe-area-inset-top) }
+.bar { min-height:76px; gap:10px; position:relative }
+.bar::after { content:''; position:absolute; inset:auto var(--gutter) 0; height:1px; background:#ffffff20 }
+.mark { width:30px; height:30px; flex:none }
+.brand { font-size:1.1875rem; font-weight:600; letter-spacing:-.025em }
+.season { font-size:var(--caption); padding:2px 7px; line-height:1.4; font-weight:600; color:var(--action); background:#282434; border-radius:7px; white-space:nowrap }
+.bar nav { display:flex; align-items:center; margin-left:auto; gap:24px; margin-right:-4px }
+.bar nav button { color:#c2c2cc; font-size:.875rem }
+.bar nav .icon { width:19px; height:19px }
 .layout {
-  display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 32px;
-  align-items: start; padding-block: 32px max(48px,env(safe-area-inset-bottom));
+  display:grid; grid-template-columns:minmax(368px,41%) minmax(0,1fr);
+  gap:clamp(32px,5vw,80px); align-items:start;
+  padding-block:clamp(44px,calc(46svh - 322px),110px) max(48px,env(safe-area-inset-bottom));
 }
-#preview-note { grid-column: 1/-1 }
-.inputs, #result-panel { min-width: 0 }
-.inputs { position: sticky; top: 16px }
-.inputs:has(.options[open]) { position: static }
-.section-head { min-height: 44px; flex-wrap: wrap; margin-bottom: 12px }
-.section-head h2 { margin-right: auto }
-#reset { margin-right: -4px }
-.panel { background: var(--panel); border-radius: var(--lg); padding: var(--pad) }
-.group-head .icon, .options summary .icon:first-child { color: var(--action) }
-.meta { color: var(--muted); font-weight: 400; font-size: var(--note); margin-left: auto }
-.meta.chosen, #options-meta.chosen { color: var(--action); font-weight: 600 }
-.field { margin-bottom: 24px }
-@container (max-width: 17rem) {
-  .form .options summary { gap: 4px; font-size: 1rem }
-  .form #options-meta { font-size: var(--caption) }
+#preview-note { grid-column:1/-1 }
+.workspace { min-width:0 }
+.intro { margin-bottom:32px }
+h1 { font-size:clamp(2.5rem,3.95vw,3.5rem); font-weight:600; line-height:1.16; letter-spacing:-.025em; text-wrap:balance }
+h1 span { color:#e6e3ef }
+.subtitle { margin-top:16px; color:var(--muted); font-size:1.125rem; letter-spacing:-.017em }
+.subtitle b { color:var(--ink); font-weight:500 }
+#art { min-width:0; align-self:center; display:grid; place-items:center; isolation:isolate; position:relative; margin-block:-8px 8px; user-select:none; -webkit-user-select:none; touch-action:pan-y pinch-zoom }
+.arrangement { width:108%; aspect-ratio:1; position:relative; right:4%; pointer-events:none; perspective:1000px }
+.record { position:absolute; inset:4% 0; mix-blend-mode:screen; transform:rotate(-5deg); will-change:transform }
+.record img { display:block; width:100%; height:100%; object-fit:cover; object-position:center }
+.orbit { position:absolute; aspect-ratio:1; perspective:540px }
+.orbit.left { width:24%; left:2%; top:30%; --roll:-14deg; --yaw:15deg; --pitch:8deg }
+.orbit.right { width:19%; top:8%; right:6%; --roll:15deg; --yaw:-17deg; --pitch:8deg }
+.orbit.bottom { width:17%; right:12%; bottom:13%; --roll:13deg; --yaw:-18deg; --pitch:-10deg }
+.foil {
+  display:grid; width:100%; height:100%; padding:3.6%; position:relative;
+  transform:rotate(var(--roll)) rotateY(var(--yaw)) rotateX(var(--pitch)); border-radius:25%;
+  background:linear-gradient(135deg,#eef5ff 1%,#807696 19%,#c2d4fc 31%,#494453 49%,#eeceff 66%,#87809f 84%,#494655);
+  box-shadow:inset 0 1px 1px #fffc,0 2px 1px #665b77,0 4px 2px #292233,0 16px 32px -4px #000a;
 }
-@container (max-width: 14rem) {
-  .form .options summary .icon:last-child { margin-left: auto }
-  .form #options-meta { order: 1; flex-basis: 100%; text-align: left }
+.foil .face { display:block; width:100%; border-radius:23.5%; box-shadow:inset 0 0 0 1px #0006 }
+.foil::after { content:''; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(140deg,#ffffff33,transparent 42%,transparent 64%,#efedff1c 100%); box-shadow:inset 0 0 0 1px #ffffff40 }
+.sr-only { position:absolute; padding:0; width:1px; height:1px; clip-path:inset(50%); white-space:nowrap; overflow:hidden }
+.panel { padding:var(--pad); background:var(--panel); border-radius:var(--lg); box-shadow:inset 0 1px #ffffff09 }
+.form { padding:0; overflow:clip; container-type:inline-size; background:#171719 }
+.field, .options { margin:0; position:relative }
+.field::after { content:''; height:1px; background:var(--line); position:absolute; bottom:0; left:80px; right:24px }
+.add, .options summary { width:100%; gap:18px; padding:16px 24px; border-radius:0; text-align:left; justify-content:flex-start; min-height:88px }
+.add:active, .options summary:active { transform:none; background:#ffffff0a }
+.sculpt { flex:none; width:40px; height:40px; transition:transform .32s var(--spring) }
+.caption { display:flex; flex-direction:column; min-width:0; flex:1; align-items:flex-start; gap:4px }
+.caption strong { font-size:1.125rem; font-weight:600; letter-spacing:-.018em; line-height:1.4 }
+.meta, .assist { font-size:.875rem; color:var(--muted); line-height:1.45; font-weight:400 }
+.round-plus, .go { display:grid; place-items:center; border-radius:50%; width:32px; height:32px; flex:none; color:#e5deff; background:#323137; transition:transform .22s var(--spring),background-color .16s }
+.round-plus .icon { stroke-width:2 }
+.add:active .round-plus { transform:scale(.82) rotate(90deg); background:var(--tint) }
+.add:active .sculpt { transform:scale(1.12) rotate(-8deg) }
+.add .meta:not(.chosen), .add:has(.chosen) .assist { display:none }
+.add .meta.chosen, .meta.chosen { color:var(--action); font-weight:500 }
+.field:has(.chosen) .add { min-height:68px; padding-block:14px 8px }
+.field .selected { padding:0 20px 16px 24px }
+.selected { display:flex; gap:6px; flex-wrap:wrap }
+.selected:empty { display:none }
+.chip { min-height:44px; background:#302b41; color:#f4f0ff; padding:6px 10px 6px 7px; font-size:var(--note); border-radius:var(--pill); gap:6px; max-width:100%; box-shadow:inset 0 0 0 1px #cbb4ff1a }
+.chip .icon { color:#d6c9f7; width:16px; height:16px }
+.options summary>.icon { margin-right:6px; color:var(--muted); transition:transform .3s var(--spring) }
+.expand-inner { margin:0 24px; padding-block:12px 24px; border-top:1px solid var(--line) }
+#jump-to-pin { color:var(--action); padding:0 4px; display:none }
+.optional-add { width:100% }
+.primary {
+  width:100%; min-height:58px; border-radius:var(--pill); font-size:1.125rem; font-weight:600;
+  background:var(--accent); color:var(--on-accent); padding:12px 24px; gap:10px; margin-top:20px;
+  box-shadow:inset 0 1px #ffffff42; position:relative; isolation:isolate; overflow:hidden;
 }
-.field .group-head { margin-bottom: 12px }
-.selected { display: flex; gap: 8px; flex-wrap: wrap }
-.selected:empty { display: none }
-.field .selected { margin-bottom: 12px }
-.add, .optional-add { width: 100%; font-weight: 500 }
-.add { color: var(--action); min-height: 56px; border: 1px dashed #605771; background: #272432; border-radius: var(--sm) }
-.add .icon, .optional-add .icon { width: 18px; height: 18px; stroke-width: 2 }
-.chip {
-  color: #f2edff; border-radius: var(--pill); background: #3c3451; gap: 6px;
-  padding: 4px 10px 4px 6px; font-size: var(--note); min-height: 40px; max-width: 100%;
-}
-.chip .icon { width: 16px; height: 16px; color: #d3c7f9 }
+.primary .icon { transition:transform .32s var(--spring); stroke-width:2 }
+.primary:active .icon { transform:translateX(5px) }
+.primary:disabled { background:#a89ad4 }
+.primary:disabled .icon { display:none }
+.primary:disabled::before, .spinner { content:''; width:18px; height:18px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:spin .75s linear infinite }
+@keyframes spin { to { transform:rotate(1turn) } }
+.secondary { display:flex; align-items:center; justify-content:center; gap:16px; margin:8px 0 16px }
+.secondary button { font-size:.875rem }
+.secondary i { width:1px; height:14px; background:#ffffff30 }
+.secondary button:active .icon { transform:scale(1.16) }
+#quick { width:100%; position:relative; overflow:hidden; padding:16px 20px; background:#1a1925; min-height:92px; border-radius:20px; text-align:left; justify-content:flex-start; isolation:isolate }
+.quick-cover { position:absolute; inset:0 0 0 auto; width:60%; z-index:-1; background:url("jinx.webp") right 36% / cover no-repeat; mask-image:linear-gradient(90deg,transparent 0%,#0002 12%,#000 56%); transition:transform .4s var(--spring) }
+#quick .assist { color:#c4bfd7; font-size:var(--note) }
+#quick .caption strong { font-size:1.0625rem }
+.go { background:#131321b8; color:white; width:28px; height:28px }
+.go .icon { width:16px; height:16px; stroke-width:2 }
+body.show-plans .layout { grid-template-columns:minmax(332px,33%) minmax(0,1fr); gap:32px; padding-top:36px }
+body.show-plans .workspace { position:sticky; top:16px }
+body.show-plans .workspace.tall { position:static }
+body.show-plans h1 { font-size:clamp(1.875rem,3.1vw,2.5rem) }
+body.show-plans .intro { margin-bottom:24px }
+body.show-plans .subtitle { font-size:1rem; margin-top:10px }
+#notice { position:fixed; display:flex; align-items:center; gap:16px; left:50%; transform:translateX(-50%); bottom:max(24px,env(safe-area-inset-bottom)); z-index:8; border-radius:var(--pill); background:#efeff4; color:#1c1c1e; box-shadow:0 6px 32px #0007; padding:4px 12px 4px 22px; font-size:.875rem; font-weight:500; width:max-content; max-width:90vw }
+#undo { padding:0 10px; font-weight:600; color:#5433ae }
+.history-entry { display:flex; width:100%; text-align:left; justify-content:flex-start; border-radius:0; border-bottom:1px solid var(--line); padding-block:16px; gap:12px; color:var(--ink) }
+.history-entry strong { font-size:var(--body) }
+.history-entry small { color:var(--muted); font-size:var(--note) }
+.history-entry .face { width:40px; border-radius:12px }
+.history-entry .icon { color:var(--muted); width:16px }
+#history-list>p { padding:32px 0; font-size:var(--sub); text-align:center }
+#history, #quick-panel { width:min(540px,100% - 48px) }
+#quick-panel { width:min(740px,100% - 48px) }
+#history .picker-head, #quick-panel .picker-head { padding-left:var(--pad) }
+#quick-lineup { container-type:inline-size; color:var(--ink) }
+#quick-panel .hint { margin-top:12px; text-align:center }
+#quick-lineup .solution { box-shadow:none; background:none; padding:0 }
+#quick-panel .primary { min-height:52px; font-size:var(--body); margin-top:16px }
+body:not(.show-plans) #result-panel[hidden] { display:none }
+
+
 .face, .glyph { display: inline-block; flex: none; aspect-ratio: 1 }
 .face { background: var(--raised) url("pieces.webp") var(--pos) / 1000% 1000% no-repeat; width: 28px; border-radius: 50% }
 .glyph { background: url("traits.webp") var(--pos) / 700% 400% no-repeat; width: 20px }
 .chip .glyph { margin-inline: 4px 2px }
-.options { border-top: 1px solid var(--line); margin-bottom: 12px }
-.options summary { min-height: 64px; font-size: var(--body); flex-wrap: wrap; padding-block: 8px }
-.options strong { flex: none }
-#options-meta { text-align: right; word-break: keep-all }
-#jump-to-pin { display: none; color: var(--action); font-size: var(--note); padding: 0; justify-content: flex-start }
-#jump-to-pin .icon { width: 16px; height: 16px }
+
 .options summary .icon:last-child, .more summary .icon { color: var(--muted); width: 16px; transition: transform .18s var(--snap) }
 details[open] > summary .icon:last-child { transform: rotate(180deg) }
 .option-grid label { min-height: 48px; justify-content: space-between; flex-wrap: wrap; font-size: var(--sub) }
@@ -139,44 +213,7 @@ input[role=switch]:checked::after { transform: translateX(20px); background: var
 .optional-add { padding: 8px 12px; background: var(--raised) }
 .optional-add span { margin-left: auto; color: var(--action) }
 .optional .selected { margin-block: 8px }
-.options[open] { margin-bottom: 20px }
-.primary {
-  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: var(--body);
-  width: 100%; padding: 12px 16px; min-height: 54px; border-radius: var(--md);
-}
-.primary:disabled .icon { display: none }
-.primary:disabled::before, .spinner {
-  content: ''; width: 20px; aspect-ratio: 1; border: 2px solid currentColor;
-  border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(1turn) } }
 
-/* A small record sleeve for the empty state. */
-.blank { display: grid; justify-items: center; align-content: center; text-align: center; min-height: 276px; gap: 8px }
-.blank h3 { font-size: 1.25rem }
-.blank p { color: var(--muted); font-size: var(--sub) }
-#empty { min-height: 410px }
-#sample { color: var(--action); margin-top: 4px }
-.album { font-size: 1rem; width: min(100%,28em); height: 10em; position: relative; margin-bottom: 16px; pointer-events: none }
-.sound { position: absolute; inset: 0; width: 100%; height: 100%; color: #393444 }
-.vinyl, .sleeve { position: absolute; width: 8em; height: 8em; top: 1em }
-.vinyl {
-  left: calc(50% - 1.75em); border-radius: 50%;
-  background:
-    radial-gradient(circle,#17151d 0 3%,#cabafa 3.5% 22%,#a18ad5 22.5% 23%,#d2bffa 23.5% 25%,transparent 25.5%),
-    repeating-radial-gradient(circle,#10101544 0 1px,#ffffff0b 1.2px 2px,transparent 2.4px 3px),
-    conic-gradient(from 50deg,#121218,#44434f 12%,#121218 24%,#101014 47%,#3f3e4d 62%,#151519 76%,#121218);
-  box-shadow: inset 0 0 0 1px #64616e, inset 0 0 0 4px #16161c;
-}
-.sleeve { left: calc(50% - 6.25em); transform: rotate(-8deg); padding: .32em; background: #afa0dd; border-radius: .32em; box-shadow: 1px 3px 8px #0003 }
-.cover { height: calc(100% - .9em); background: #252337 url("smeech.webp") 78% 50% / cover; border-radius: .12em }
-.album-label { display: flex; align-items: center; justify-content: space-between; height: 1.1em }
-.album-label svg { width: 1em; height: 1em }
-.album-label i { width: 2.1em; height: .48em; background: repeating-linear-gradient(90deg,#352f4a 0 2px,transparent 2px 4px,#352f4a 4px 5px,transparent 5px 6px) }
-#featured:not([hidden]) ~ #empty { display: none }
-
-/* The order of cards and portraits comes from the existing solver and ranking. */
-.result-head h2 { margin: 0 }
 .result-status { font-size: var(--note); color: var(--muted) }
 .warning, .near { color: var(--gold) }
 #edit-inputs { display: none }
@@ -234,6 +271,7 @@ input[role=switch]:checked::after { transform: translateX(20px); background: var
 .special { color: var(--muted) }
 .details-body p + p { margin-top: 4px }
 .tip { padding: 0 4px }
+
 
 
 /* Pickers share the same content on phones and wide screens. */
@@ -312,47 +350,10 @@ dialog::backdrop { background: #050508ab }
   .metrics { gap: 8px 12px }
   .lineup { grid-template-columns: repeat(4,minmax(0,1fr)) }
 }
-@media (max-width: 1068px) {
-  :root { --pad: 20px; --gutter: 24px }
-  .layout { grid-template-columns: minmax(300px,37%) minmax(0,1fr); gap: 20px; padding-top: 20px }
-  .bar { min-height: 68px }
-  #empty { min-height: 402px }
-  .album { font-size: .875rem }
-}
-@media (max-width: 800px) {
-  .shell { max-width: 680px }
-  .layout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding-top: 12px }
-  .inputs { position: static }
-  .bar { min-height: 64px; gap: 8px }
-  .mark { width: 28px; height: 28px }
-  h1 { font-size: 1.25rem }
-  h2 { font-size: var(--body) }
-  .season { padding: 3px 6px; font-size: var(--caption) }
-  #help { margin-right: -10px }
-  #help .icon { width: 22px; height: 22px }
-  .section-head { margin-bottom: 8px }
-  .quiet { font-size: var(--note) }
-  #jump-to-pin { display: flex }
-  .field { margin-bottom: 20px }
-  .field .group-head { margin-bottom: 8px }
-  .field h3, .options summary { font-size: 1rem }
-  .options summary { min-height: 56px }
-  .options { margin-bottom: 8px }
-  .add { min-height: 48px }
-  .primary { min-height: 52px; border-radius: var(--pill) }
-  #edit-inputs:not([hidden]) { display: flex; margin-left: auto }
-  .result-head { background: var(--bg); position: sticky; top: 0; z-index: 2; row-gap: 0; padding-block: env(safe-area-inset-top) 8px; margin-bottom: 0 }
-  #ranking { width: 100% }
-  #empty { min-height: 272px; padding-block: 20px 12px }
-  .blank h3 { font-size: var(--body) }
-  .blank p { font-size: var(--note) }
-  .album { font-size: .6875rem; margin-bottom: 4px }
-  #sample { font-size: var(--sub); margin-top: 0 }
-  #results { gap: 12px }
-}
+
 @media (max-width: 600px) {
   :root { --pad: 16px; --gutter: 16px }
-  #help span { display: none }
+
   #picker, #guide { width: 100%; margin: auto 0 0; border-radius: var(--xl) var(--xl) 0 0; max-height: calc(100dvh - max(20px, env(safe-area-inset-top))); --enter: translateY(40px) }
   #picker { height: 90dvh }
   .picker-head { padding: 8px 12px }
@@ -365,19 +366,9 @@ dialog::backdrop { background: #050508ab }
   #picker-selected { padding-block: 2px }
   .picker-footer { padding-top: 4px }
   .picker-grid:not(.emblem-grid) { grid-template-columns: repeat(auto-fill,minmax(min(100%,4rem),1fr)) }
-  .plan-head { margin-top: -4px; margin-bottom: 4px }
-  .metrics { gap: 8px 16px }
-  .lineup { row-gap: 12px }
-  .more summary { gap: 4px }
-}
-@media (max-width: 359px) {
-  h1 { font-size: var(--body) }
-  .bar { gap: 6px }
-  #options-meta { font-size: var(--caption) }
-  #picker-filters button { min-width: 44px }
 }
 @media (max-height: 620px) {
-  .inputs, .result-head { position: static }
+  .result-head { position: static }
   .picker-head { padding-block: 4px }
   #picker { height: 100dvh; max-height: 100dvh }
 }
@@ -386,12 +377,212 @@ dialog::backdrop { background: #050508ab }
   .tabs button { min-width: 44px }
   .copy { background: none; margin-right: -8px; color: var(--action) }
 }
-@media (hover: hover) {
-  button:not(:disabled):hover, summary:hover { filter: brightness(1.13) }
-  .quiet:hover, .more summary:hover, .tabs button:hover { color: var(--ink) }
-  .add:hover, .tile[aria-pressed=false]:hover, .optional-add:hover { background: #363147 }
-  a:hover { text-decoration: underline }
+
+/* Keep the focus ring inside the edge of a clipped panel. */
+.add:focus-visible, .options summary:focus-visible, .copy:focus-visible { outline-offset:-4px }
+:where(#results,#featured) :is(button,summary) { scroll-margin-top:132px }
+@supports (transition-behavior:allow-discrete) and (overlay:auto) {
+  dialog {
+    opacity:0; transform:var(--enter); pointer-events:none;
+    transition:opacity .16s,transform .21s var(--snap),display .21s allow-discrete,overlay .21s allow-discrete;
+  }
+  dialog[open] { opacity:1; transform:none; pointer-events:auto; animation:none; transition-timing-function:ease,var(--spring),linear,linear }
+  dialog::backdrop { opacity:0; pointer-events:none; transition:opacity .18s,display .18s allow-discrete,overlay .18s allow-discrete }
+  dialog[open]::backdrop { opacity:1; pointer-events:auto }
+  @starting-style {
+    dialog[open] { opacity:0; transform:var(--enter) }
+    dialog[open]::backdrop { opacity:0 }
+  }
 }
+@media (min-width:901px) and (min-height:660px) {
+  .result-head { position:sticky; top:0; z-index:3; background:var(--bg); padding-block:12px; margin-top:-10px }
+}
+/* Lineup view */
+.result-head { min-height:48px; margin-bottom:16px; flex-wrap:wrap; gap:10px }
+.result-head h2 { font-size:1.375rem }
+.tabs { border-radius:20px; background:#1c1c20; padding:4px; position:relative; isolation:isolate }
+.tabs button { min-height:36px; border-radius:18px; padding-inline:8px; position:relative; transition:color .18s }
+.tabs [aria-pressed=true] { background:#3b3846; color:#f5efff }
+.tabs.sliding [aria-pressed=true] { background:none }
+.thumb { position:absolute; border-radius:18px; background:#3e3a4b; z-index:-1; pointer-events:none }
+#ranking { min-width:min(100%,23rem) }
+#results { gap:16px }
+.solution { padding:16px 20px 6px; background:#17171a; position:relative; border-radius:22px; overflow:clip }
+.plan-head { min-height:40px; margin-bottom:4px }
+.plan-name { font-size:1rem; color:#cbcad4 }
+.plan-head h3 { font-weight:600 }
+.solution.pinned { background:#201d1a; box-shadow:inset 0 0 0 1px #f0d2a94d }
+.copy { background:#ffffff0d; padding-inline:14px; min-height:36px; color:#dedee5; min-width:84px }
+.copy.done { color:#b2f4d9; background:#25504066 }
+.metrics b { font-size:2rem; font-weight:600 }
+.metrics .price { font-size:.875rem }
+.pinned .metrics .score b { color:var(--gold) }
+.lineup { margin-block:18px }
+.portrait { border-radius:13px; width:min(100%,60px) }
+.cost { bottom:-2px; right:-2px; min-width:18px; min-height:18px }
+.piece { border-radius:12px; font-weight:400; grid-template-columns:minmax(0,1fr); justify-content:stretch; align-items:start }
+.piece .portrait { transition:opacity .22s,outline-color .22s,transform .22s var(--spring) }
+.piece[aria-pressed=true] { color:var(--action); font-weight:600 }
+.piece[aria-pressed=true] .portrait { outline:2px solid #f5efff; outline-offset:2px }
+.piece.dim .portrait { opacity:.4 }
+.piece.connected { color:var(--action) }
+.piece.connected .portrait { outline:2px solid #c9bcffa6; outline-offset:2px }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .piece:hover .portrait { transform:translateY(-3px); opacity:1 }
+}
+.links { padding:0 14px 12px; background:#ffffff0b; border-radius:15px; margin-bottom:14px; font-size:var(--note); color:var(--muted) }
+.links strong { color:var(--ink) }
+.links .group-head { justify-content:space-between }
+.links .traits { margin-block:0; color:var(--ink) }
+.links .trait { background:#ffffff10 }
+.links .quiet { margin-right:-10px }
+#quick-panel .conflict { color:var(--gold) }
+.distribution { padding-block:14px 4px; font-size:.875rem }
+.distribution .label { font-weight:500; font-size:var(--note) }
+.details-body { padding-bottom:16px }
+.more summary { min-height:48px }
+.more summary .icon { transition:transform .24s var(--spring) }
+.compare { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-start; gap:6px; padding-top:8px; margin-top:8px; border-top:1px solid var(--line) }
+.compare button { padding:0 10px; margin-left:-10px; color:var(--action); font-size:var(--note); gap:5px; min-height:36px }
+.compare button .icon { width:16px; height:16px }
+.compare .delta { font-size:var(--note); color:var(--muted) }
+.diff { font-size:var(--note); padding:4px 0 8px }
+.diff-row { display:flex; gap:8px; align-items:flex-start; padding-block:5px }
+.diff-row>span { padding-top:5px; color:var(--muted); flex:none; min-width:2.5em }
+.diff-row>div { display:flex; flex-wrap:wrap; gap:6px 12px }
+.diff-row b { font-weight:500; display:inline-flex; align-items:center; gap:5px; min-height:28px }
+.diff-row .face { border-radius:8px }
+.diff-row .glyph { width:16px }
+.diff-row .icon { color:var(--muted); width:14px; height:14px }
+.blank { display:grid; place-content:center; justify-items:center; gap:8px; min-height:280px; color:var(--muted); text-align:center; font-size:var(--sub) }
+.blank h3 { color:var(--ink) }
+.blank .spinner { color:var(--accent); margin-bottom:8px; width:30px; height:30px }
+.plan-note.warning { color:var(--gold) }
+#guide, #picker, #history, #quick-panel { box-shadow:0 12px 50px #0004,inset 0 1px #ffffff14 }
+#picker .picker-head { padding-block:16px 12px }
+#picker .picker-head h2 { font-size:1.125rem }
+#picker-close, #guide-close, [data-dismiss] { border-radius:50%; background:#ffffff09; color:#dddde6 }
+#picker-close .icon, #guide-close .icon, [data-dismiss] .icon { width:20px; height:20px }
+#picker-done { font-size:1rem; color:var(--on-accent); background:var(--accent); padding-inline:16px; border-radius:var(--pill); min-height:40px }
+#picker-filters { background:#111114 }
+.tile { border-radius:14px; background:#27272c }
+.tile[aria-pressed=true] { background:#39314e }
+.search { background:#28282e }
+.picker-footer .group-head { font-size:.875rem }
+#picker-selected { scroll-padding-inline:2px }
+.fly { z-index:5; position:absolute; pointer-events:none; box-shadow:0 8px 16px #0006 }
+.fly.glyph { background-color:#514471; border-radius:50%; box-shadow:0 0 0 4px #514471 }
+.done .icon use { stroke-dasharray:30; animation:confirm .32s var(--spring) both }
+@keyframes confirm { from{stroke-dashoffset:30}to{stroke-dashoffset:0} }
+@media (max-width:1080px) {
+  :root { --gutter:28px; --pad:20px }
+  .bar { min-height:68px }
+  .layout { padding-block-start:56px; gap:24px }
+  .add, .options summary { min-height:80px; gap:16px; padding-inline:20px }
+  .field::after { left:76px; right:20px }
+  body.show-plans .layout { grid-template-columns: minmax(310px,36%) minmax(0,1fr); gap:20px }
+  .result-head { gap:12px; min-height:44px }
+}
+@media (max-width:900px) {
+  :root { --gutter:24px; --lg:22px }
+  .layout, body.show-plans .layout { display:grid; grid-template-columns:minmax(0,1fr) 46%; column-gap:0; row-gap:16px; align-items:center; padding-block-start:16px }
+  .shell { max-width:620px }
+  .workspace, body.show-plans .workspace { display:contents }
+  .inputs, #result-panel { grid-column:1/-1; min-width:0 }
+  .inputs { grid-row:2 }
+  .intro, body.show-plans .intro { grid-row:1; grid-column:1; margin:0; align-self:center; z-index:1 }
+  #art { grid-row:1; grid-column:2; margin:0 }
+  .arrangement { width:100%; right:auto }
+  h1, body.show-plans h1 { font-size:clamp(2rem,8.65vw,3rem); line-height:1.2; letter-spacing:-.025em }
+  h1 span { display:block }
+  .subtitle, body.show-plans .subtitle { font-size:clamp(.8125rem,3.55vw,1rem); margin-top:14px; letter-spacing:-.02em; max-width:100% }
+  #jump-to-pin { display:flex; font-size:var(--note) }
+  .result-head { margin:0; background:var(--bg); gap:0 10px; padding-block:max(10px,env(safe-area-inset-top)) 12px; position:sticky; top:0; z-index:3 }
+  .result-head h2 { font-size:1.1875rem }
+  #edit-inputs:not([hidden]) { display:flex; margin-left:auto; font-size:.875rem }
+  #ranking { width:100%; margin-top:8px }
+  #results { gap:12px }
+  .primary { margin-top:16px; min-height:54px; font-size:var(--body) }
+  .secondary { margin-block:6px 12px }
+  #quick { min-height:84px }
+  #result-panel { scroll-margin-top:0 }
+  .bar { min-height:60px }
+}
+@media (max-width:600px) {
+  :root { --pad:16px; --gutter:20px }
+  #history,#quick-panel { width:100%; margin:auto 0 0; max-height:calc(100dvh - max(20px,env(safe-area-inset-top))); border-radius:var(--xl) var(--xl) 0 0; --enter:translateY(40px) }
+  .layout, body.show-plans .layout { padding-block:18px max(24px,env(safe-area-inset-bottom)); row-gap:24px }
+  .bar { gap:8px }
+  .brand { font-size:var(--body) }
+  .mark { height:26px; width:26px }
+  .bar nav { gap:2px; margin-right:-10px }
+  .bar nav span { display:none }
+  .bar nav .icon { width:21px; height:21px }
+  .arrangement { width:108%; right:2% }
+  .field::after { left:68px; right:18px }
+  .add, .options summary { min-height:78px; gap:14px; padding:14px 18px }
+  .sculpt { width:36px; height:36px }
+  .round-plus { width:30px; height:30px }
+  .round-plus .icon { width:19px; height:19px }
+  .caption { gap:3px }
+  .caption strong { font-size:var(--body) }
+  .assist, .meta { font-size:var(--note) }
+  .field .selected { padding:0 16px 14px }
+  .field:has(.chosen) .add { min-height:60px; padding-block:12px 8px }
+  .options summary>.icon { margin-right:5px }
+  .expand-inner { margin-inline:18px }
+  .copy, .compare button { min-height:44px }
+  .copy { color:var(--action); background:none; margin-right:-12px }
+  .pinned .copy { color:var(--gold) }
+  .plan-head { margin-top:0 }
+  .plan-head h3 { font-size:1rem }
+  .solution { padding:8px var(--pad) 4px }
+  .plan-name { font-size:var(--sub) }
+  .compare { margin-top:6px; padding-top:0 }
+  .compare button { padding-block:0 }
+  .metrics { gap:8px 15px }
+  .metrics b { font-size:1.75rem }
+  .metrics .price { font-size:var(--note) }
+  .lineup { row-gap:14px; margin-block:16px }
+  #picker .picker-head { padding:8px 12px 12px }
+  #picker .picker-head h2 { font-size:var(--body) }
+  #picker-done { padding-inline:14px; font-size:var(--sub); min-height:44px }
+  .picker-head { gap:4px }
+  .tip { padding-inline:4px }
+}
+@media (max-width:359px) {
+  :root { --gutter:16px }
+  h1, body.show-plans h1 { font-size:1.8125rem }
+  .subtitle, body.show-plans .subtitle { font-size:var(--caption) }
+  .add,.options summary { gap:10px; padding:12px 14px; min-height:72px }
+  .field::after { left:60px }
+  .quick-cover { width:52% }
+  #quick { padding-inline:16px }
+  .copy { min-width:72px }
+}
+@media (max-height:620px) {
+  .result-head { position:static }
+  #picker .picker-head { padding-block:4px }
+}
+@media (hover:hover) {
+  button:not(:disabled):hover { filter:brightness(1.1) }
+  .quiet:hover, .more summary:hover, .tabs button:hover { color:var(--ink) }
+  .add:hover, .options summary:hover, .history-entry:hover { background:#ffffff06 }
+  .add:hover .round-plus { background:#443c5c; color:white }
+  .add:hover .sculpt { transform:translateY(-2px) rotate(-6deg) }
+  .tile[aria-pressed=false]:hover,.optional-add:hover { background:#333239 }
+  #quick:hover .quick-cover { transform:scale(1.05) }
+  .primary:hover .icon { transform:translateX(4px) }
+  a:hover { text-decoration:underline }
+}
+@media (max-width:900px),(pointer:coarse) {
+  .tabs button,.copy,.chip { min-height:44px }
+  .compare button { min-height:44px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .add:hover .sculpt,.add:active .sculpt,.add:active .round-plus,.primary:hover .icon,.primary:active .icon,.secondary button:active .icon,#quick:hover .quick-cover { transform:none }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
   button:active, summary:active { transform: none }
@@ -410,6 +601,7 @@ dialog::backdrop { background: #050508ab }
   .glyph { background-color: #333; border-radius: 3px }
   .icon { color: ButtonText }
 }
+
 
   </style>
 </head>
@@ -434,34 +626,82 @@ dialog::backdrop { background: #050508ab }
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0M12 15v2"/></symbol>
+    <symbol id="i-recent" viewBox="0 0 24 24"><path d="M3 5v6h6M3.3 10A9 9 0 1 1 5 18"/><path d="M12 6.8V12l3.4 2"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 4q1 7 8 8-7 1-8 9-1-8-8-9 7-1 8-8ZM19 2v5m-2.5-2.5h5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
   </svg>
   <header class="top">
     <div class="shell bar">
-      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 16v8m8-16v21M19 4v32m8-25v21m8-16v8" fill="none" stroke="#bcaafa" stroke-linecap="round" stroke-width="5.5" transform="translate(4 0) skewX(-9)"/></svg>
-      <h1>史密奇阵容计算器</h1><span class="season">S19</span>
-      <button type="button" id="help" aria-label="解锁说明" aria-haspopup="dialog" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg><span>解锁说明</span></button>
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="brand" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#e9dfff"/><stop offset=".45" stop-color="#c5abff"/><stop offset="1" stop-color="#9890f5"/></linearGradient></defs>
+        <path d="M3 16v8m8-16v21M19 4v32m8-25v21m8-16v8" fill="none" stroke="url(#brand)" stroke-linecap="round" stroke-width="5.5" transform="translate(4 0) skewX(-9)"/>
+      </svg>
+      <span class="brand">棱彩配队</span><span class="season">S19</span>
+      <nav aria-label="工具">
+        <button type="button" class="quiet" id="recent" aria-label="计算历史" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-recent"></use></svg><span>计算历史</span></button>
+        <button type="button" class="quiet" id="help" aria-label="解锁说明" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg><span>解锁说明</span></button>
+      </nav>
     </div>
   </header>
   <main class="shell layout">
     <p id="preview-note">请在支持 JavaScript 的浏览器中打开计算器。</p>
+    <div class="workspace">
+    <div class="intro">
+      <h1 id="input-title">史密奇<wbr><span>阵容计算器</span></h1>
+      <p class="subtitle"><b>9</b> 级 · <b>9</b> 个非唯一羁绊</p>
+    </div>
     <section class="inputs" aria-labelledby="input-title">
-      <div class="section-head">
-        <h2 id="input-title">本局条件</h2>
-        <button type="button" class="quiet" id="reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>重置</button>
-      </div>
       <div class="panel form">
         <section class="field">
-          <div class="group-head"><svg class="icon" aria-hidden="true"><use href="#i-music"></use></svg><h3>合奏棋子</h3><span id="medley-count" class="meta"></span></div>
+          <button class="add" data-picker="medley" type="button" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" aria-label="添加合奏棋子" aria-describedby="medley-count">
+            <svg class="sculpt" viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+    <linearGradient id="note" x1=".18" y1="0" x2=".78" y2=".91"><stop stop-color="#ffe9ff"/><stop offset=".27" stop-color="#d6b7ff"/><stop offset=".44" stop-color="#9464ff"/><stop offset=".78" stop-color="#ebc6ff"/><stop offset="1" stop-color="#9a72ff"/></linearGradient>
+    <linearGradient id="noteRim" x1=".3" y1="0" x2=".65" y2="1"><stop stop-color="white"/><stop offset=".3" stop-color="#a57cea"/><stop offset=".66" stop-color="#fff"/><stop offset="1" stop-color="#b187ff"/></linearGradient>
+    <path id="noteShape" d="M15 11q0-2 2-2.4l21-5Q41 3 41 6v25c0 5-5 8-10 8-8 0-9-10-1-12.5l5-1.5V14l-14 3.4V36c0 4-4.8 8-10.5 8-8.5 0-9.2-11-1-13l5.5-1.4z"/>
+  </defs>
+  <use href="#noteShape" transform="translate(1.4 1.4)" fill="#5936b3" stroke="#8161d4"/>
+  <use href="#noteShape" fill="url(#note)" stroke="url(#noteRim)" stroke-width="1.2"/>
+  <path d="M17 20v-9L35 6.5M7.5 36Q8 33 15 32M27 31q2-3 6-3" fill="none" stroke="#fff" opacity=".73" stroke-width="1.3" stroke-linecap="round"/>
+</svg>
+            <span class="caption"><strong>添加合奏棋子</strong><span class="assist">自动匹配同组成员</span></span>
+            <span id="medley-count" class="meta"></span><span class="round-plus"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></span>
+          </button>
           <div class="selected" id="medley-list"></div>
-          <button class="add" data-picker="medley" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>添加合奏棋子</button>
         </section>
         <section class="field">
-          <div class="group-head"><svg class="icon" aria-hidden="true"><use href="#i-badge"></use></svg><h3>已有纹章</h3><span id="emblems-count" class="meta"></span></div>
+          <button class="add" data-picker="emblems" type="button" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" aria-label="添加纹章" aria-describedby="emblems-count">
+            <svg class="sculpt" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="crystal" x1="0" x2=".82" y1="0" y2="1"><stop stop-color="#f2fcff"/><stop offset=".22" stop-color="#aff4ff"/><stop offset=".58" stop-color="#678eff"/><stop offset=".83" stop-color="#bdb4ff"/><stop offset="1" stop-color="#f4fcff"/></linearGradient>
+    <linearGradient id="edge" x2="1" y2=".56"><stop stop-color="#7298fc"/><stop offset=".32" stop-color="#d2faff"/><stop offset=".56" stop-color="#b3a3ff"/><stop offset="1" stop-color="#749af3"/></linearGradient>
+  </defs>
+  <path fill="url(#edge)" stroke="#c6dbff" stroke-width=".6" d="m24 2 18 10v20L24 46 6 32V12z"/>
+  <path fill="#4858bf" d="M6 12l5 3v14l13 12v5L6 32z"/>
+  <path fill="#bde5ff" d="M42 12l-5 3-13-7V2z"/>
+  <path fill="#293675" d="m24 7 14 8v14L24 41 10 29V15z"/>
+  <path fill="url(#crystal)" d="m24 10 12 6.5v11L24 38 12 27.5v-11z"/>
+  <path fill="#4457c9" d="m24 38 1-12-13-9.5v11z"/>
+  <path fill="#7698fc" d="m24 38 1-12 11-9.5v11z"/>
+  <path fill="#c9f5ff" d="m24 10-12 6.5 12 4.5 12-4.5z"/>
+  <path fill="#f1faff" d="M24 13q.8 9 9 10-8 .7-9 11-1-10.3-9-11 8-1 9-10Z"/>
+</svg>
+            <span class="caption"><strong>添加纹章</strong><span class="assist">支持多枚同名纹章</span></span>
+            <span id="emblems-count" class="meta"></span><span class="round-plus"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></span>
+          </button>
           <div class="selected" id="emblems-list"></div>
-          <button class="add" data-picker="emblems" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>添加纹章</button>
         </section>
         <details class="options">
-          <summary><svg class="icon" aria-hidden="true"><use href="#i-tune"></use></svg><strong>阵容限制</strong><span id="options-meta" class="meta"></span><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></summary>
+          <summary><svg class="sculpt" viewBox="0 0 48 48" aria-hidden="true" fill="none">
+  <defs><linearGradient id="titanium" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="white"/><stop offset=".35" stop-color="#dfe2e9"/><stop offset=".82" stop-color="#9a9da6"/><stop offset="1" stop-color="#656771"/></linearGradient></defs>
+  <path d="M6 15h36M6 33h36" fill="none" stroke="#868994" stroke-width="4.5" stroke-linecap="round"/>
+  <g fill="url(#titanium)" stroke="#e6e6ec" stroke-width=".65"><circle cx="17" cy="15" r="7"/><circle cx="31" cy="33" r="7"/></g>
+</svg><span class="caption"><strong>阵容限制</strong><span id="options-meta" class="meta"></span></span><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></summary>
+          <div class="expand-inner">
           <div class="option-grid">
             <label>人口上限<select id="population"><option value="8">8 人口</option><option value="9" selected>9 人口</option><option value="10">10 人口</option><option value="11">11 人口</option><option value="12">12 人口</option></select></label>
             <label>最高费用<select id="cost"><option value="3">3 费</option><option value="4">4 费</option><option value="5">5 费</option><option value="7" selected>7 费</option></select></label>
@@ -488,11 +728,32 @@ dialog::backdrop { background: #050508ab }
             </div>
           </div>
           <p class="hint">K/DA 按总星级计算，未标记的棋子按 1 星，纹章按佩戴者的星级计算。</p>
+          </div>
         </details>
-        <button class="primary" id="calculate" type="button"><svg class="icon" aria-hidden="true"><use href="#i-calc"></use></svg><span>计算解锁阵容</span></button>
       </div>
+      <button class="primary" id="calculate" type="button"><span>计算解锁阵容</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+      <div class="secondary">
+        <button type="button" id="sample" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>试用一局示例</button>
+        <i></i>
+        <button type="button" class="quiet" id="reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>重置</button>
+      </div>
+      <button id="quick" type="button" aria-haspopup="dialog" aria-label="速查金克丝九羁绊">
+        <span class="quick-cover"></span>
+        <span class="caption"><strong>金克丝九羁绊</strong><span class="assist">8 人口 · 无需合奏或纹章</span></span>
+        <span class="go"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></span>
+      </button>
+      <div id="live-status" class="sr-only" role="status"></div>
     </section>
-    <section id="result-panel" aria-labelledby="result-title">
+    </div>
+    <div id="art" aria-hidden="true">
+      <div class="arrangement">
+        <div class="record"><img src="prism.webp" width="1536" height="1024" alt="" draggable="false" fetchpriority="high"></div>
+        <div class="orbit left"><div class="foil"><i class="face" style="--pos:33.33333% 100%"></i></div></div>
+        <div class="orbit right"><div class="foil"><i class="face" style="--pos:66.66667% 55.55556%"></i></div></div>
+        <div class="orbit bottom"><div class="foil"><i class="face" style="--pos:100% 66.66667%"></i></div></div>
+      </div>
+    </div>
+    <section id="result-panel" aria-labelledby="result-title" hidden>
       <div class="section-head result-head">
         <h2 id="result-title">解锁方案</h2>
         <span id="result-status" role="status" class="result-status"></span>
@@ -506,23 +767,26 @@ dialog::backdrop { background: #050508ab }
       </div>
       <div id="featured" hidden></div>
       <div id="results" aria-busy="false"></div>
-      <div id="empty" class="panel blank">
-        <div class="album" aria-hidden="true">
-          <svg viewBox="0 0 440 160" class="sound" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
-            <path d="M8 78v4M432 78v4M14 77v6M426 77v6M20 75v10M420 75v10M26 77v6M414 77v6M32 75v10M408 75v10M38 72v16M402 72v16M44 66v28M396 66v28M50 74v12M390 74v12M56 76v8M384 76v8M62 70v20M378 70v20M68 67v26M372 67v26M74 59v42M366 59v42M80 65v30M360 65v30M86 73v14M354 73v14M92 70v20M348 70v20M98 61v38M342 61v38M104 53v54M336 53v54M110 43v74M330 43v74M116 58v44M324 58v44M122 69v22M318 69v22M128 63v34M312 63v34M134 55v50M306 55v50M140 67v26M300 67v26M146 71v18M294 71v18M152 66v28M288 66v28M158 54v52M282 54v52M164 47v66M276 47v66M170 63v34M270 63v34M176 72v16M264 72v16M182 74v12M258 74v12M188 66v28M252 66v28M194 60v40M246 60v40M200 69v22M240 69v22"/>
-          </svg>
-          <div class="vinyl"></div>
-          <div class="sleeve">
-            <div class="cover"></div>
-            <div class="album-label"><svg viewBox="0 0 40 40"><path d="M3 16v8m8-16v21M19 4v32m8-25v21m8-16v8" fill="none" stroke="#252337" stroke-linecap="round" stroke-width="5.5" transform="translate(4 0) skewX(-9)"/></svg><i></i></div>
-          </div>
-        </div>
-        <h3 id="empty-title">等待计算</h3>
-        <p id="empty-note">没有合奏或纹章，也可以直接计算。</p>
-        <button class="quiet" id="sample" type="button">试用一局示例<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
-      </div>
+
     </section>
   </main>
+  <dialog id="history" aria-labelledby="history-title">
+    <div class="picker-head"><h2 id="history-title">计算历史</h2><button type="button" class="quiet" aria-label="关闭历史" data-dismiss><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+    <div class="guide-body">
+      <p class="hint">最近 8 组条件保存在本机，点选即可重新计算。</p>
+      <div id="history-list"></div>
+    </div>
+  </dialog>
+  <dialog id="quick-panel" aria-labelledby="quick-title">
+    <div class="picker-head"><h2 id="quick-title">8 人口速查</h2><button type="button" class="quiet" aria-label="关闭速查" data-dismiss><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+    <div class="guide-body">
+      <div id="quick-lineup"></div>
+      <button type="button" id="apply-quick" class="primary">按 8 人口计算<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+      <p class="hint">将允许加入解锁卡，其他条件保持不变。</p>
+    </div>
+  </dialog>
+  <div id="notice" role="status" hidden><span></span><button type="button" id="undo">撤销</button></div>
+
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="picker-head"><h2 id="guide-title">解锁说明</h2><button class="quiet" id="guide-close" type="button" aria-label="关闭说明"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
     <div class="guide-body">
@@ -1099,9 +1363,9 @@ dialog::backdrop { background: #050508ab }
   let background = null;
   let snapshot = null;
 
-  function readState() {
+  function readState(provided) {
     try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
+      const saved = provided ?? JSON.parse(localStorage.getItem(storageKey));
       if (!saved || typeof saved !== 'object') return clean();
       const validUnits = items => Array.isArray(items)
         ? [...new Set(items.filter(id => Number.isInteger(id) && units[id] && units[id].name !== '史密奇'))] : [];
@@ -1157,10 +1421,9 @@ dialog::backdrop { background: #050508ab }
     $('ranking').hidden = true;
     $('result-status').textContent = '';
     $('result-status').className = 'result-status';
-    $('empty-title').textContent = changed ? '条件已更新' : '等待计算';
-    $('empty-note').textContent = changed ? '重新计算，查看符合当前条件的阵容。' : '没有合奏或纹章，也可以直接计算。';
-    $('empty').hidden = false;
+    $('live-status').textContent = changed ? '条件已更新，请重新计算。' : '';
     $('edit-inputs').hidden = $('featured').hidden;
+    setScene(!$('featured').hidden);
   }
 
   function renderControls() {
@@ -1198,6 +1461,15 @@ dialog::backdrop { background: #050508ab }
   }
 
   function change() {
+    dismissUndo();
+    if ($('calculate').disabled && JSON.stringify(state) !== snapshot) {
+      key++;
+      if (background) { background.terminate(); background = null; }
+      $('calculate').disabled = false;
+      $('calculate').querySelector('span').textContent = '计算解锁阵容';
+      $('results').setAttribute('aria-busy', 'false');
+      snapshot = null;
+    }
     storeState();
     renderControls();
     if (snapshot && JSON.stringify(state) !== snapshot) {
@@ -1214,6 +1486,7 @@ dialog::backdrop { background: #050508ab }
   }
 
   function displaySearch() {
+    $('picker-filters').classList.remove('sliding');
     const search = $('picker-search');
     const focus = document.activeElement;
     const focusedChoice = focus && [focus.dataset.choose, focus.dataset.step, focus.dataset.fee].some(v => v !== undefined);
@@ -1285,6 +1558,8 @@ dialog::backdrop { background: #050508ab }
   function closePicker() {
     if (!pickerTrigger) return;
     $('picker').close();
+    $('picker').querySelectorAll('.fly').forEach(el => el.remove());
+    pop($(pickerMode + '-list').lastElementChild);
     pickerTrigger.setAttribute('aria-expanded', 'false');
     pickerTrigger.focus({ preventScroll: true });
     pickerTrigger = null;
@@ -1310,7 +1585,7 @@ dialog::backdrop { background: #050508ab }
 
   $('help').addEventListener('click', () => $('guide').showModal());
   $('guide-close').addEventListener('click', () => $('guide').close());
-  for (const dialog of [$('picker'), $('guide')]) {
+  for (const dialog of [$('picker'), $('guide'), $('history'), $('quick-panel')]) {
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
       const rect = dialog.getBoundingClientRect();
@@ -1368,21 +1643,21 @@ dialog::backdrop { background: #050508ab }
     displaySearch();
   }
 
-  function renderPlan(plan, index) {
+  function renderPlan(plan, index, source = state) {
     const qualified = plan.points >= 9;
-    const isMedley = id => state.medley.includes(id) || units[id].name === '娑娜';
+    const isMedley = id => source.medley.includes(id) || units[id].name === '娑娜';
     const pieces = [...plan.board].sort((a, b) => ranking === 'high'
       ? units[b].cost - units[a].cost || Number(isMedley(b)) - Number(isMedley(a)) || a - b
       : Number(isMedley(b)) - Number(isMedley(a)) || units[a].cost - units[b].cost || a - b);
     const details = [];
     const cards = pieces.map(id => {
       const unit = units[id];
-      const position = state.population === 8 ? (globalThis.S19Solver.isBack(id) ? '四费后排' : globalThis.S19Solver.isFront(id) ? '四费前排' : '') : '';
-      const flags = [position, unit.locked ? (state.unlocked.includes(id) ? '已解锁' : '解锁卡') : '', isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', state.stars[id] ? `${state.stars[id]}★` : ''].filter(Boolean);
+      const position = source.population === 8 ? (globalThis.S19Solver.isBack(id) ? '四费后排' : globalThis.S19Solver.isFront(id) ? '四费前排' : '') : '';
+      const flags = [position, unit.locked ? (source.unlocked.includes(id) ? '已解锁' : '解锁卡') : '', isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', source.stars[id] ? `${source.stars[id]}★` : ''].filter(Boolean);
       if (flags.length) details.push(`<p>${unit.name} · ${flags.join(' · ')}</p>`);
       const markers = `<span class="cost">${unit.cost}</span>` + (isMedley(id) ? `<span class="tag">${icon('music')}</span>` : '');
-      return `<div class="piece" style="--tier:${tierColors[unit.cost]}" title="${unit.cost} 费 ${unit.name} ${flags.join(' · ')}">
-        ${sprite(id, false, markers)}<span>${unit.name}</span></div>`;
+      return `<button type="button" class="piece" data-unit="${id}" aria-pressed="false" aria-controls="links-${index}" aria-label="查看${unit.name}的羁绊" style="--tier:${tierColors[unit.cost]}" title="${unit.cost} 费 ${unit.name} ${flags.join(' · ')}">
+        ${sprite(id, false, markers)}<span>${unit.name}</span></button>`;
     }).join('');
     const active = plan.active.map(trait => {
       const amount = trait.name === 'K/DA' ? `${trait.count}★` : trait.tier;
@@ -1390,12 +1665,12 @@ dialog::backdrop { background: #050508ab }
     }).join('');
     const distribution = plan.worn.map(({ trait, unit }) =>
       `<span>${sprite(trait, true)}${traits[trait].name}${icon('arrow')}<b>${units[unit].name}</b></span>`).join('');
-    const kept = state.medley.length ? `保留 ${plan.retained}/${state.medley.length} 张合奏` : '';
+    const kept = source.medley.length ? `保留 ${plan.retained}/${source.medley.length} 张合奏` : '';
     const highBreakdown = [
       [7, plan.sevenCosts], [5, plan.fiveCosts - plan.sevenCosts], [4, plan.highCosts - plan.fiveCosts], [3, plan.threes], [2, plan.eight ? plan.board.filter(id => units[id].cost === 2).length : 0]
     ].filter(([, count]) => count).map(([cost, count]) => `${count} 张 ${cost} 费`).join(' · ');
     const title = plan.featured ? `${icon('pin')}金克丝九羁绊` : index === 0 ? '首选阵容' : `备选 ${index}`;
-    return `<article class="panel solution${plan.featured ? ' pinned' : index === 0 ? ' first' : ''}">
+    return `<article data-board="${plan.board.join(',')}" class="panel solution${plan.featured ? ' pinned' : index === 0 ? ' first' : ''}">
       <div class="plan-head">
         <h3><span class="plan-name">${title}</span></h3>
         <button class="copy" type="button" data-copy="${index}" aria-live="polite">${icon('copy')}复制</button>
@@ -1407,8 +1682,10 @@ dialog::backdrop { background: #050508ab }
       </div>
       ${plan.conflict ? `<p class="plan-note warning">仅供参考 · ${plan.conflict}</p>` : ''}
       <div class="lineup" style="--columns:${pieces.length};--compact:${pieces.length <= 8 ? 4 : pieces.length <= 10 ? 5 : 6}">${cards}</div>
+      <div id="links-${index}" class="links" hidden></div>
       ${distribution ? `<div class="distribution"><span class="label">纹章分配</span>${distribution}</div>` : ''}
       ${plan.featured ? '<p class="plan-note">无需合奏或纹章，保留这八张棋子升到 9 级。</p>' : ''}
+      ${comparison(plan, index)}
       <details class="more">
         <summary><span>${[!plan.featured && !distribution ? '无需纹章' : '', kept].filter(Boolean).join(' · ')}</span><span>阵容详情</span>${icon('down')}</summary>
         <div class="details-body"><div class="traits">${active}</div>
@@ -1424,23 +1701,26 @@ dialog::backdrop { background: #050508ab }
     const top = plans[0];
     const stale = JSON.stringify(state) !== snapshot;
     if (stale) return;
+    setScene(true);
+    $('ranking').classList.remove('sliding');
+    $('ranking').querySelector('.thumb')?.remove();
     $('featured').hidden = !state.allowUnlocks || state.population !== 8 || !!top?.featured;
     if (top?.featured) $('featured').replaceChildren();
     $('ranking').hidden = !top;
     $('ranking').querySelector('[data-rank="high"]').textContent = state.population === 8 ? '八人口推荐' : '高费优先';
     for (const button of $('ranking').querySelectorAll('[data-rank]')) button.setAttribute('aria-pressed', button.dataset.rank === ranking);
-    $('empty').hidden = true;
+    $('live-status').textContent = top ? '找到 ' + plans.length + ' 套阵容' : '没有匹配的阵容';
     $('edit-inputs').hidden = false;
     $('result-status').className = `result-status ${top && top.points >= 9 ? '' : 'warning'}`;
     $('result-status').textContent = !top ? '暂无匹配' : top.points >= 9 ? `${plans.length} 套` : `还差 ${9 - top.points} 个羁绊`;
-    $('results').innerHTML = top ? plans.map(renderPlan).join('') +
+    $('results').innerHTML = top ? plans.map((plan,i) => renderPlan(plan,i)).join('') +
       '<p class="tip">达到 9 级后上齐阵容、装好纹章，再刷新商店。</p>' :
       state.population === 8 ? '<div class="panel blank"><h3>没有匹配的 8 人口阵容</h3><p>至少需要一张四费后排。请检查最高费用、必留棋子和合奏要求。</p></div>' :
       '<div class="panel blank"><h3>当前条件下没找到阵容</h3><p>可放宽合奏要求、取消部分必留棋子，或增加可用棋子。</p></div>';
   }
 
   function finish(message) {
-    if (message.key !== key) return;
+    if (message.key !== key || !$('calculate').disabled) return;
     $('results').setAttribute('aria-busy', 'false');
     $('calculate').disabled = false;
     $('calculate').querySelector('span').textContent = '计算解锁阵容';
@@ -1455,8 +1735,15 @@ dialog::backdrop { background: #050508ab }
       showEmpty(true);
       return;
     }
+    rememberSetup();
     renderResults();
-    if (matchMedia('(max-width: 800px)').matches || $('result-panel').getBoundingClientRect().top < 0) {
+    // Give one short pulse per completed calculation, never on sorting or restoring results.
+    if (!document.hidden && matchMedia('(pointer: coarse)').matches) {
+      try { navigator.vibrate?.(35); } catch { /* Some WebViews block vibration. */ }
+    }
+    const scrolling = compact.matches && $('result-panel').getBoundingClientRect().top > window.innerHeight * .55;
+    revealCards($('results'), null, scrolling ? 185 : 0);
+    if (compact.matches || $('result-panel').getBoundingClientRect().top < 0) {
       revealResults();
     }
   }
@@ -1468,11 +1755,14 @@ dialog::backdrop { background: #050508ab }
   $('jump-to-pin').addEventListener('click', revealResults);
 
   function calculate() {
+    if ($('calculate').disabled && snapshot === JSON.stringify(state)) return;
+    dismissUndo();
+    setScene(true);
     key += 1;
     result = null;
     ranking = 'high';
     snapshot = JSON.stringify(state);
-    $('empty').hidden = true;
+    $('live-status').textContent = '正在计算';
     $('edit-inputs').hidden = false;
 
     previewFeatured();
@@ -1518,8 +1808,8 @@ dialog::backdrop { background: #050508ab }
   async function copyPlan(button) {
     if (button.classList.contains('done')) return;
     const index = Number(button.dataset.copy);
-    if (index !== -1 && (!result || JSON.stringify(state) !== snapshot)) return;
-    const plan = index === -1 ? globalThis.S19Solver.featuredPlan(state) : result[ranking][index];
+    if (index >= 0 && (!result || JSON.stringify(state) !== snapshot)) return;
+    const plan = index === -2 ? quickPlan() : index === -1 ? globalThis.S19Solver.featuredPlan(state) : result[ranking][index];
     if (!plan) return;
     const instructions = plan.worn.map(({ trait, unit }) => `${traits[trait].name}给${units[unit].name}`).join('、');
     const text = [
@@ -1539,7 +1829,7 @@ dialog::backdrop { background: #050508ab }
       area.value = text;
       area.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px';
       area.readOnly = true;
-      document.body.append(area);
+      (button.closest('dialog') || document.body).append(area);
       try {
         area.select();
         area.setSelectionRange(0, text.length);
@@ -1552,6 +1842,7 @@ dialog::backdrop { background: #050508ab }
     }
     button.classList.toggle('done', copied);
     button.innerHTML = copied ? icon('check') + '已复制' : '复制失败';
+    pop(button);
     setTimeout(() => {
       button.classList.remove('done');
       button.innerHTML = original;
@@ -1571,22 +1862,38 @@ dialog::backdrop { background: #050508ab }
       change();
       if (wasInPicker) displaySearch();
     }
-    if (fee !== undefined) { pickerFee = Number(fee); displaySearch(); $('picker').querySelector('.picker-body').scrollTop = 0; }
-    if (choose !== undefined) {
-      toggle(Number(choose));
-      const strip = $('picker-selected');
-      strip.scrollLeft = strip.scrollWidth;
+    if (fee !== undefined) {
+      const bar = $('picker-filters');
+      const prev = bar.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+      pickerFee = Number(fee);
+      displaySearch();
+      $('picker').querySelector('.picker-body').scrollTop = 0;
+      slideChoice(bar, prev);
+      motion($('picker-items'), [{opacity:.45, translate:'0 6px'}, {opacity:1, translate:'0 0'}], 190);
     }
+    if (choose !== undefined) {
+      const from = button.querySelector('.face,.glyph')?.getBoundingClientRect();
+      toggle(Number(choose));
+      flyToSelection(from, choose);
+    }
+
     if (step !== undefined) {
       const qty = (state.emblems[id] || 0) + Number(step);
       if (qty <= 0) delete state.emblems[id];
       else state.emblems[id] = Math.min(3, qty);
       change();
       displaySearch();
+      pop($('picker-items').querySelector('[data-choose="' + id + '"]'));
+      pop($('picker-selected').querySelector('[data-id="' + id + '"]'));
     }
     if (rank && result && rank !== ranking) {
+      const bar = $('ranking');
+      const prev = bar.querySelector('[aria-pressed="true"]').getBoundingClientRect();
+      const positions = new Map(Array.from($('results').querySelectorAll('.solution'), el => [el.dataset.board, el.offsetTop]));
       ranking = rank;
       renderResults();
+      slideChoice(bar, prev);
+      revealCards($('results'), positions);
       if ($('result-panel').getBoundingClientRect().top < 0) $('result-panel').scrollIntoView();
     }
     if (copy !== undefined) void copyPlan(button);
@@ -1630,6 +1937,8 @@ dialog::backdrop { background: #050508ab }
   });
   $('reset').addEventListener('click', () => {
     closePicker();
+    if (!snapshot && !result && JSON.stringify(state) === JSON.stringify(clean())) { pulseArt(); return; }
+    const previous = {options:state, result, snapshot, ranking, open:disclosures.get(document.querySelector('.options'))?.opening ?? document.querySelector('.options').open, running:$('calculate').disabled};
     key += 1;
     if (background) { background.terminate(); background = null; }
     state = clean();
@@ -1639,11 +1948,381 @@ dialog::backdrop { background: #050508ab }
     $('calculate').disabled = false;
     $('calculate').querySelector('span').textContent = '计算解锁阵容';
     $('results').setAttribute('aria-busy', 'false');
-    document.querySelector('.options').open = false;
+    setOptionsOpen(false);
+    offerUndo(previous);
+    pulseArt();
   });
+
+  // The saved inputs use the same validation as the current game. No result
+  // is cached — recalling a setup always runs the original solver.
+  const recentKey = `${storageKey}-recent`;
+  let recent = [];
+  try {
+    const list = JSON.parse(localStorage.getItem(recentKey));
+    if (Array.isArray(list)) recent = list.slice(0, 8).filter(item => item?.options && Number.isFinite(item.time))
+      .map(item => ({ time: item.time, options: readState(item.options) }));
+  } catch { /* Storage is optional. */ }
+
+  function rememberSetup() {
+    const options = readState(state);
+    const key = JSON.stringify(options);
+    recent = [{ options, time: Date.now() }, ...recent.filter(item => JSON.stringify(item.options) !== key)].slice(0, 8);
+    try { localStorage.setItem(recentKey, JSON.stringify(recent)); } catch { /* Use the in-memory list. */ }
+  }
+
+  function showHistory() {
+    $('history-list').innerHTML = recent.map(({time, options: o}, index) => {
+      const title = [o.population + ' 人口', o.cost + ' 费上限', o.allowUnlocks ? '含解锁卡' : ''].filter(Boolean).join(' · ');
+      const when = new Date(time).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+      const members = o.medley.map(id => units[id].name).join('、');
+      const emblems = Object.entries(o.emblems).map(([id, num]) => traits[id].name + (num > 1 ? ' ×' + num : '')).join('、');
+      const other = [
+        o.keep.length && `必留 ${o.keep.map(id => units[id].name).join('、')}`, o.minimumMedley && `${o.minimumMedley} 合奏`,
+        o.countMedley && '计入合奏', !o.allowUnlocks && o.unlocked.length && `已解锁 ${o.unlocked.map(id => units[id].name).join('、')}`,
+        ...Object.entries(o.stars).map(([id, stars]) => units[id].name + ' ' + stars + '★')
+      ].filter(Boolean);
+      const label = [members, emblems && emblems + '纹章', ...other].filter(Boolean).join(' · ') || '无合奏或纹章';
+      const face = o.medley[0] ?? (o.allowUnlocks && o.population === 8 ? unitByName['金克丝'] : unitByName['史密奇']);
+      return `<button class="history-entry" data-recall="${index}" type="button">${sprite(face)}
+        <span class="caption"><strong>${title}</strong><small>${label}</small><small>${when}</small></span>${icon('next')}</button>`;
+    }).join('') || '<p>还没有计算记录</p>';
+    $('history').showModal();
+  }
+
+  const quickOptions = () => ({ ...clean(), population: 8, allowUnlocks: true });
+  const quickPlan = () => globalThis.S19Solver.featuredPlan(quickOptions());
+
+  $('recent').addEventListener('click', showHistory);
+  $('quick').addEventListener('click', () => {
+    $('quick-lineup').innerHTML = renderPlan(quickPlan(), -2, quickOptions());
+    const { conflict } = globalThis.S19Solver.featuredPlan({...state, population:8, allowUnlocks:true});
+    const hint = $('quick-panel').querySelector('.hint');
+    hint.classList.toggle('conflict', !!conflict);
+    hint.textContent = conflict ? '将允许加入解锁卡。按本局条件，这套仅供参考。' + conflict + '。' : '将允许加入解锁卡，其他条件保持不变。';
+    $('quick-panel').showModal();
+    $('quick-panel').querySelector('.guide-body').scrollTop = 0;
+    revealCards($('quick-lineup'));
+  });
+  $('apply-quick').addEventListener('click', () => {
+    $('quick-panel').close();
+    state.population = 8;
+    state.allowUnlocks = true;
+    setOptionsOpen(false);
+    change();
+    calculate();
+  });
+  document.querySelectorAll('[data-dismiss]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  $('history-list').addEventListener('click', event => {
+    const row = event.target.closest('[data-recall]');
+    if (!row) return;
+    $('history').close();
+    state = readState(recent[Number(row.dataset.recall)].options);
+    setOptionsOpen(false);
+    change();
+    calculate();
+  });
+
+  let undoState, noticeTimer;
+  function dismissUndo() {
+    $('notice').hidden = true;
+    clearTimeout(noticeTimer);
+    undoState = null;
+  }
+  function offerUndo(previous) {
+    if (JSON.stringify(previous.options) === JSON.stringify(clean()) && !previous.result) return;
+    undoState = previous;
+    $('notice').querySelector('span').textContent = '已重置本局条件';
+    $('notice').hidden = false;
+    noticeTimer = setTimeout(dismissUndo, 6000);
+    motion($('notice'), [{opacity:0, translate:'0 16px'}, {opacity:1, translate:'0 0'}], 250);
+  }
+  $('undo').addEventListener('click', () => {
+    if (!undoState) return;
+    const previous = undoState;
+    dismissUndo();
+    state = previous.options;
+    result = previous.result;
+    snapshot = previous.snapshot;
+    ranking = previous.ranking;
+    setOptionsOpen(previous.open);
+    change();
+    if (previous.running) calculate();
+    else if (result) revealCards($('results'));
+  });
+
+  // Compare to the actual leading plan for the selected sort mode.
+  function comparison(plan, i) {
+    if (i < 1 || !result) return '';
+    const lead = result[ranking][0];
+    const out = lead.board.filter(id => !plan.board.includes(id));
+    const into = plan.board.filter(id => !lead.board.includes(id));
+    const delta = plan.price - lead.price;
+    const savings = delta === 0 ? '金币相同' : `${delta < 0 ? '省' : '多花'} ${Math.abs(delta)} 金币`;
+    const unitsLine = (text, ids) => `<div class="diff-row"><span>${text}</span><div>${ids.map(id =>
+      `<b>${sprite(id)}${units[id].name}</b>`).join('') || '<b>无</b>'}</div></div>`;
+    const removed = lead.worn.filter(a => !plan.worn.some(b => b.unit === a.unit && b.trait === a.trait));
+    const added = plan.worn.filter(a => !lead.worn.some(b => b.unit === a.unit && b.trait === a.trait));
+    const badgesLine = (text, list) => list.length ? `<div class="diff-row"><span>${text}</span><div>${list.map(({trait, unit}) =>
+      `<b>${sprite(trait, true)}${traits[trait].name}${icon('arrow')}${units[unit].name}</b>`).join('')}</div></div>` : '';
+    return `<div class="compare">
+        <button type="button" aria-expanded="false" data-compare="${i}" aria-controls="diff-${i}">${icon('swap')}对比首选</button>
+        <span class="delta">换入 ${into.length} 张 · ${savings}</span>
+      </div>
+      <div id="diff-${i}" class="diff" hidden>
+        ${unitsLine('换下', out)}${unitsLine('换上', into)}
+        ${badgesLine('取下', removed)}${badgesLine('佩戴', added)}
+      </div>`;
+  }
+
+  // Use the same traits and actual emblem assignments as this solution.
+  function inspectPiece(piece) {
+    const card = piece.closest('.solution');
+    const index = Number(card.querySelector('[data-copy]').dataset.copy);
+    const unitsInCard = Array.from(card.querySelectorAll('[data-unit]'));
+    const info = $(piece.getAttribute('aria-controls'));
+    const closing = piece.getAttribute('aria-pressed') === 'true';
+    for (const member of unitsInCard) {
+      member.setAttribute('aria-pressed','false');
+      member.classList.remove('connected','dim');
+    }
+    if (closing) {
+      info.hidden = true;
+      info.replaceChildren();
+      return;
+    }
+    const source = index === -2 ? quickOptions() : state;
+    const plan = index < 0 ? globalThis.S19Solver.featuredPlan(source) : result?.[ranking][index];
+    if (!plan) return;
+    const id = Number(piece.dataset.unit);
+    const model = globalThis.S19Solver.rulesFor(source);
+    const badges = uid => plan.worn.filter(item => item.unit === uid).map(item => item.trait);
+    const links = uid => [...model.byUnit[uid].map(([tid]) => tid), ...badges(uid)];
+    const linked = links(id).map(tid => plan.active.find(t => t.id === tid)).filter(Boolean);
+    let count = 0;
+    piece.setAttribute('aria-pressed','true');
+    pop(piece.querySelector('.portrait'));
+    for (const member of unitsInCard) {
+      if (member === piece) continue;
+      const ids = links(Number(member.dataset.unit));
+      const match = linked.some(t => ids.includes(t.id));
+      member.classList.add(match ? 'connected' : 'dim');
+      if (match) {
+        count++;
+        motion(member.querySelector('.portrait'), [{translate:'0 0'},{translate:'0 -4px',offset:.38},{translate:'0 0'}], 310,{delay:count*24});
+      }
+    }
+    const tags = linked.map(t => {
+      const fromEmblem = badges(id).includes(t.id);
+      const value = t.name === 'K/DA' ? t.count + '★' : t.tier;
+      return `<span class="trait">${sprite(t.id,true)}<b>${value}</b>${t.name}${fromEmblem ? ' · 纹章' : ''}${t.counted ? '' : ' · 不计入'}</span>`;
+    }).join('');
+    info.innerHTML = `<div class="group-head"><div role="status"><strong>${units[id].name}</strong> · ${units[id].cost} 费 · ${count} 名同羁绊队友</div><button type="button" class="quiet" data-fold aria-label="收起棋子羁绊">${icon('close')}</button></div>
+      <div class="traits">${tags || '暂无激活羁绊'}</div>`;
+    info.hidden = false;
+    motion(info,[{opacity:0,translate:'0 -6px'},{opacity:1,translate:'0 0'}]);
+  }
+  document.addEventListener('click', event => {
+    const piece = event.target.closest('[data-unit]');
+    if (piece) inspectPiece(piece);
+    if (event.target.closest('[data-fold]')) {
+      const active = event.target.closest('.solution').querySelector('[data-unit][aria-pressed=true]');
+      if (active) { inspectPiece(active); active.focus({preventScroll:true}); }
+    }
+  });
+
+  // Fast feedback that never queues input. Each animation can be interrupted.
+  const compact = matchMedia('(max-width: 900px)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const smooth = 'cubic-bezier(.18,.81,.22,1)';
+  function motion(el, frames, ms = 240, opts = {}) {
+    if (!el?.animate || reduced.matches) return null;
+    return el.animate(frames, { duration:ms, easing:smooth, ...opts });
+  }
+  function pop(el) {
+    motion(el, [{scale:'.91'}, {scale:'1.045', offset:.55}, {scale:'1'}], 250);
+  }
+
+  const art = $('art');
+  const arrange = art.querySelector('.arrangement');
+  const layers = Array.from(art.querySelectorAll('.record,.orbit'));
+  function tuneArt(x, y) {
+    if (reduced.matches || art.hidden) return;
+    layers.forEach((el, i) => {
+      const depth = [-5,14,10,18][i];
+      el.style.translate = `${x * depth}px ${y * depth}px`;
+      el.style.rotate = `${x * depth * .18}deg`;
+    });
+  }
+  function pulseArt() {
+    if (art.hidden) return;
+    motion(layers[0], [{scale:'1', rotate:'0deg'}, {scale:'.95',rotate:'-6deg',offset:.24}, {scale:'1.02',rotate:'3deg',offset:.66},{scale:'1',rotate:'0deg'}],560);
+    const vec = [[-1,-.3],[.75,-.7],[.55,.85]];
+    const size = Math.min(24, arrange.clientWidth / 16);
+    layers.slice(1).forEach((el, i) => {
+      motion(el.firstElementChild, [{scale:'1',translate:'0 0'}, {scale:'1.1',translate:`${size*vec[i][0]}px ${size*vec[i][1]}px`,offset:.35}, {scale:'1',translate:'0 0'}],450,{delay:i*35});
+    });
+  }
+  art.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const box = art.getBoundingClientRect();
+    tuneArt(2 * (e.clientX - box.left) / box.width - 1, 2 * (e.clientY - box.top) / box.height - 1);
+  });
+  art.addEventListener('pointerleave', () => tuneArt(0,0));
+  art.addEventListener('click', pulseArt);
+
+  function setScene(show) {
+    const wasShowing = document.body.classList.contains('show-plans');
+    const oldBox = !compact.matches && !reduced.matches && wasShowing !== show ? workspace.getBoundingClientRect() : null;
+    $('result-panel').hidden = !show;
+    art.hidden = show && !compact.matches;
+    document.body.classList.toggle('show-plans', show);
+    if (wasShowing === show || compact.matches) return;
+    const target = show ? $('result-panel') : arrange;
+    if (oldBox) {
+      const next = workspace.getBoundingClientRect();
+      const factor = Math.min(1.065, Math.max(.92, oldBox.width/next.width));
+      const dy = Math.min(64, Math.max(-64, oldBox.top - next.top));
+      motion(workspace,[{transformOrigin:'0 0',transform:'translateY('+dy+'px) scale('+factor+')'},{transformOrigin:'0 0',transform:'none'}],315);
+    }
+    motion(target, [{opacity:0,transform:'translateY(8px) scale(.96)'},{opacity:1,transform:'none'}],340);
+  }
+  compact.addEventListener('change', () => setScene(!$('result-panel').hidden));
+  const workspace = document.querySelector('.workspace');
+  function fitSidebar() {
+    workspace.classList.toggle('tall', workspace.offsetHeight + 36 > window.innerHeight);
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitSidebar).observe(workspace);
+  window.addEventListener('resize',fitSidebar);
+
+  function revealCards(container, before, wait = 0) {
+    if (reduced.matches || !container) return;
+    const list = container.querySelectorAll('.solution');
+    list.forEach((el, n) => {
+      const oldY = before?.get(el.dataset.board);
+      const delay = wait + 28*n;
+      const dy = oldY != null ? oldY - el.offsetTop : 14;
+      const distance = Math.sign(dy) * Math.min(Math.abs(dy), 74);
+      motion(el, [{transform:`translateY(${distance}px) scale(.99)`, opacity:.25}, {transform:'none',opacity:1}], 290, {delay, fill:'backwards'});
+      el.querySelectorAll('.portrait').forEach((piece, i) => {
+        motion(piece,[{scale:'.84',opacity:0},{scale:'1.035',opacity:1,offset:.7},{scale:'1',opacity:1}],245,{delay:delay + i*18,fill:'backwards'});
+      });
+    });
+  }
+  function slideChoice(bar, previous) {
+    if (!previous || reduced.matches || bar.hidden) return;
+    const active = bar.querySelector('[aria-pressed="true"]');
+    if (!active) return;
+    const rect = active.getBoundingClientRect();
+    if (!rect.width || !previous.width) return;
+    const marker = document.createElement('i');
+    marker.className = 'thumb';
+    marker.style.cssText = `left:${active.offsetLeft}px;top:${active.offsetTop}px;width:${active.offsetWidth}px;height:${active.offsetHeight}px`;
+    bar.querySelector('.thumb')?.remove();
+    bar.classList.add('sliding');
+    bar.append(marker);
+    const done = () => {
+      if (!marker.isConnected) return;
+      marker.remove();
+      bar.classList.remove('sliding');
+    };
+    const anim = motion(marker,[{transform:`translate(${previous.x-rect.x}px,${previous.y-rect.y}px) scaleX(${previous.width/rect.width})`},{transform:'none'}],240);
+    if (anim) anim.finished.then(done,done); else done();
+  }
+
+  function flyToSelection(start, id) {
+    const panel = $('picker');
+    const end = $('picker-selected').querySelector(`[data-id="${Number(id)}"]`);
+    const tile = $('picker-items').querySelector(`[data-choose="${Number(id)}"]`);
+    pop(tile);
+    if (!end || !panel.open) return;
+    end.scrollIntoView({block:'nearest', inline:'nearest'});
+    if (!start || reduced.matches) return;
+    const dest = end.querySelector('.glyph,.face');
+    const finish = dest.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    const ghost = dest.cloneNode(false);
+    ghost.classList.add('fly');
+    const x = start.x + start.width/2 - box.x - finish.width/2;
+    const y = start.y + start.height/2 - box.y - finish.height/2;
+    const dx = finish.x - box.x - x, dy = finish.y - box.y - y;
+    ghost.style.left = x+'px';
+    ghost.style.top = y+'px';
+    panel.append(ghost);
+    const anim = motion(ghost, [
+      {transform:'scale(1.3)',opacity:.95},
+      {transform:`translate(${dx*.51}px,${dy*.39-24}px) scale(1.15)`,opacity:1,offset:.42},
+      {transform:`translate(${dx}px,${dy}px) scale(.95)`,opacity:.9}
+    ], 345, {easing:'cubic-bezier(.26,.7,.28,1)'});
+    if (!anim) { ghost.remove(); return; }
+    anim.finished.then(() => {ghost.remove(); if (end.isConnected) pop(end);}, () => ghost.remove());
+  }
+
+  const disclosures = new WeakMap();
+  function stopDisclosure(element) {
+    const running = disclosures.get(element);
+    if (!running) return;
+    running.anim.onfinish = null;
+    running.anim.cancel();
+    disclosures.delete(element);
+    element.querySelector('summary').nextElementSibling.inert = false;
+  }
+  function setOptionsOpen(open) {
+    const element = document.querySelector('.options');
+    stopDisclosure(element);
+    element.open = open;
+  }
+  function animateDetails(summary) {
+    const element = summary.parentElement;
+    const initial = element.getBoundingClientRect().height;
+    const opening = !(disclosures.get(element)?.opening ?? element.open);
+    stopDisclosure(element);
+    element.open = true;
+    const end = opening ? element.getBoundingClientRect().height : summary.offsetHeight;
+    const anim = motion(element, [{height:initial+'px', overflow:'clip'},{height:end+'px',overflow:'clip'}], 240);
+    if (!anim) { element.open = opening; return; }
+    disclosures.set(element, {anim, opening});
+    const content = summary.nextElementSibling;
+    content.inert = !opening;
+    anim.onfinish = () => {
+      element.open = opening;
+      content.inert = false;
+      disclosures.delete(element);
+    };
+  }
+
+  document.addEventListener('click', e => {
+    const summary = e.target.closest('summary');
+    if (summary && !reduced.matches && summary.animate) {
+      e.preventDefault();
+      animateDetails(summary);
+    }
+    const compare = e.target.closest('[data-compare]');
+    if (compare) {
+      const delta = $(compare.getAttribute('aria-controls'));
+      delta.hidden = !delta.hidden;
+      compare.setAttribute('aria-expanded', String(!delta.hidden));
+      if (!delta.hidden) motion(delta,[{opacity:0,translate:'0 -6px'},{opacity:1,translate:'0 0'}]);
+      motion(compare.querySelector('.icon'),[{rotate:'0deg'},{rotate:'180deg'}],320);
+    }
+    const primary = e.target.closest('.primary');
+    if (primary && !reduced.matches) {
+      const spot = document.createElement('i');
+      const box = primary.getBoundingClientRect();
+      spot.style.cssText = `position:absolute;border-radius:50%;background:#ffffff65;width:160%;aspect-ratio:1;z-index:-1;pointer-events:none;left:${e.detail?e.clientX-box.x:box.width/2}px;top:${e.detail?e.clientY-box.y:box.height/2}px`;
+      primary.append(spot);
+      const anim = motion(spot,[{transform:'translate(-50%,-50%) scale(0)',opacity:1},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],450);
+      if (anim) anim.finished.then(()=>spot.remove(),()=>spot.remove()); else spot.remove();
+    }
+  });
+
 
   renderControls();
   showEmpty();
+  if (!art.hidden) {
+    motion(arrange, [{opacity:0,scale:'.93',rotate:'-5deg'},{opacity:1,scale:'1',rotate:'0deg'}],520);
+    layers.slice(1).forEach((el,i) => motion(el.firstElementChild,
+      [{scale:'.55', opacity:0},{scale:'1.04',opacity:1,offset:.7},{scale:'1',opacity:1}],470,{delay:90+i*70,fill:'backwards'}));
+  }
   $('preview-note').hidden = true;
 })();
 
