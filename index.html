@@ -2,234 +2,565 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0c1120">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101014">
   <meta name="description" content="输入本局合奏棋子和已有纹章，计算能解锁史密奇的 S19 九羁绊阵容和纹章分配。">
   <title>S19 史密奇阵容计算器</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Cpath%20d%3D%22M3%2016v8m8-16v21M19%204v32m8-25v21m8-16v8%22%20fill%3D%22none%22%20stroke%3D%22%23bcaafa%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%225.5%22%20transform%3D%22translate(4%200)%20skewX(-9)%22%2F%3E%3C%2Fsvg%3E">
   <style>
-:root{color-scheme:dark;--bg:#0c1120;--ink:#f0f3fb;--muted:#a4afc8;--dim:#7886a3;--panel:#131a2b;--line:#2a344d;--accent:#b7a8fb;--green:#83e6be;--gold:#f0c879;--radius:17px;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:radial-gradient(ellipse at 25% -5%,#1e1b35 0,transparent 42rem),var(--bg);min-height:100vh;color:var(--ink);font-size:1rem}
-button,input,select{font:inherit}
-button{cursor:pointer;color:inherit}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-button:disabled{cursor:not-allowed;opacity:.5}
-h1,h2,h3,p{margin:0}
-a{color:inherit;text-underline-offset:4px}
-.top{border-bottom:1px solid #252b40;background:#0c1120e0}
-.top-inner,.shell{width:min(1160px,calc(100% - 48px));margin:auto}
-.top-inner{height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:.06em}
-.mark{display:grid;width:31px;height:31px;place-items:center;background:#252041;color:var(--accent);border:1px solid #453a69;border-radius:9px;font-size:20px;font-style:normal}
-.season{font-size:.83rem;color:var(--muted)}
-.season b{padding:0 .3em;color:var(--accent)}
-.shell{padding:29px 0 26px}
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:218px;display:flex;align-items:center;padding:34px 40px;background:linear-gradient(106deg,#252345 6%,#1a2342 72%,#1c3650);border:1px solid #3d4263;border-radius:22px;margin-bottom:23px}
-.hero-copy{z-index:1}
-.series{font-size:.83rem;letter-spacing:.13em;color:#cef8e9;font-weight:700;margin-bottom:13px}
-h1{font-size:clamp(2.1rem,5vw,3.55rem);letter-spacing:-.047em;line-height:1.12;font-weight:860}
-h1 span{color:#c6bafc}
-.lead{color:#d2d9ef;margin-top:13px;line-height:1.55}
-.criteria{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.criteria span{padding:5px 10px;border:1px solid #555677;background:#191c35;border-radius:7px;color:#d8d9f2;font-size:.87rem}
-.criteria b{color:#f9df9c}
-.record{position:absolute;right:8%;top:50%;transform:translateY(-50%) rotate(-12deg);width:clamp(180px,26vw,335px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #7ca3bb52;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 10px,#99d5e118 11px 12px),conic-gradient(from 0deg,#1f344e 0deg,#336384 55deg,#292b54 136deg,#22445d 188deg,#24445f 248deg,#2d2b55 315deg,#1f344e 360deg);box-shadow:0 0 55px #71e7e018}
-.record-center{display:grid;place-content:center;text-align:center;gap:0;width:43%;height:43%;border-radius:50%;border:1px solid #a7e6dd86;background:linear-gradient(142deg,#b6a7fa,#80d8cd);font-size:clamp(3rem,7vw,5.3rem);font-weight:850;line-height:.87;color:#1a2440;transform:rotate(12deg);box-shadow:0 0 32px #92e1ef4a}
-.record-center small{font-size:clamp(.56rem,1.5vw,.9rem);line-height:1.1;letter-spacing:.22em;margin-top:7px}
-.soundbars{position:absolute;right:18px;bottom:19px;display:flex;align-items:end;gap:5px;height:25px;opacity:.56}
-.soundbars i{width:3px;height:65%;background:#a3e9d9;border-radius:5px}
-.soundbars i:nth-child(2n){height:37%}.soundbars i:nth-child(3n){height:100%}.soundbars i:nth-child(4n){height:76%}
-.layout{display:grid;grid-template-columns:minmax(305px,355px) minmax(0,1fr);gap:21px;align-items:start}
-.preview-note{margin:0 0 14px;padding:10px 13px;border:1px solid #65533a;border-radius:9px;background:#2c2530;color:#f7d6a9;font-size:.88rem;line-height:1.55}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
-.inputs,.results{padding:21px}
-.panel-head,.group-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
-.panel-head{padding-bottom:16px;border-bottom:1px solid var(--line)}
-h2{font-size:1.2rem;line-height:1.4}
-h3{font-size:1rem}
-.quiet{border:0;background:transparent;color:var(--muted);padding:5px 6px;font-size:.89rem;border-radius:6px}
-.quiet:hover{color:var(--ink);background:#202941}
-.form-group{margin-top:17px}
-.form-group+.form-group{padding-top:16px;border-top:1px solid var(--line)}
-.meta,.hint{color:var(--muted);font-size:.84rem;line-height:1.5}
-.hint{margin-top:5px}
-.selected{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.selected:empty{display:none}
-.chip{display:inline-flex;align-items:center;gap:5px;min-height:31px;padding:3px 7px 3px 9px;background:#252341;border:1px solid #4a416d;border-radius:7px;font-size:.83rem;color:#e7dfff}
-.chip small,.chip .x{color:#bdb0ef}
-.chip:hover{background:#382e57}
-.add{display:block;width:100%;padding:8px 9px;margin-top:9px;min-height:40px;text-align:center;border-radius:8px;border:1px dashed #594c7c;background:#1d1d36;color:#ded3ff;font-size:.89rem}
-.add:hover{background:#2a2548;border-color:var(--accent)}
-.options{margin:17px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0}
-summary{cursor:pointer;color:#d1d9ed;font-size:.88rem}
-.option-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:9px;row-gap:11px;margin-top:12px}
-.option-grid label{display:grid;gap:4px;color:#d1d9ed;font-size:.83rem}
-.option-grid .checks{display:grid;align-content:center;gap:2px}
-.option-grid .check{display:flex;cursor:pointer;min-height:42px;align-items:center;gap:6px;line-height:1.35}
-select{appearance:none;background:#111728 linear-gradient(45deg,transparent 48%,#a8b4d0 49% 60%,transparent 61%) right 11px center/7px 7px no-repeat;color:var(--ink);border:1px solid #35425e;padding:7px 22px 7px 8px;border-radius:7px;width:100%}
-input[type="checkbox"]{accent-color:var(--accent);width:1rem;height:1rem;flex:none}
-.optional .add{text-align:left;margin-top:8px}
-.primary{width:100%;border:1px solid #c4b5ff;background:#b9a8fc;color:#1d1532;border-radius:9px;padding:11px 14px;font-weight:790;min-height:46px;box-shadow:0 4px 15px #a38cf82d}
-.primary:hover{background:#cec0ff}
-.primary span{margin-right:6px}
-.sample{display:block;margin:8px auto 0}
-.results{min-height:425px}
-.result-head{align-items:baseline}
-.result-status{font-size:.87rem;color:var(--muted);text-align:right}
-.result-status.success{color:var(--green)}
-.result-status.warning{color:var(--gold)}
-.blank{display:grid;min-height:320px;place-content:center;justify-items:center;text-align:center;gap:12px;padding:25px 4px;color:var(--muted)}
-.blank p{color:#d5def2;font-weight:700}
-.blank span{font-size:.9rem;line-height:1.65}
-.blank-icon{display:grid;place-items:center;width:58px;height:58px;background:#272445;color:var(--accent);border:1px solid #49416e;border-radius:16px;font-size:1.65rem}
-.tabs{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
-.tabs button{border:1px solid #35425d;border-radius:7px;background:#171f34;padding:6px 10px;color:#bdc7de;font-size:.84rem;min-height:32px}
-.tabs button:hover{border-color:var(--accent)}
-.tabs button[aria-pressed="true"]{background:#372e56;color:#e9dfff;border-color:#716196}
-.solution{overflow:hidden;border-radius:13px;border:1px solid #34405c;background:#101728;margin-top:10px}
-.solution-head{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;padding:14px 14px 10px}
-.solution-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px;font-size:1.03rem}
-.score{color:var(--green);font-size:1.14rem;font-weight:820}
-.score.near{color:var(--gold)}
-.solution-meta{color:var(--muted);font-size:.83rem;line-height:1.5;margin-top:5px}
-.fee-breakdown{color:var(--gold);font-size:.82rem;line-height:1.5;margin-top:3px}
-.lineup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 14px 11px}
-.unit-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:start;background:#1a2237;border:1px solid #323d58;border-left:2px solid var(--tier);padding:8px 6px 8px 7px;border-radius:7px;min-height:47px}
-.unit-card.medley{background:#242343;border-top-color:#524670;border-bottom-color:#524670;border-right-color:#524670}
-.unit-card b{font-size:.88rem;overflow-wrap:anywhere;font-weight:700;line-height:1.36}
-.unit-card small{display:block;font-size:.75rem;color:#b9c6e1;line-height:1.45;overflow-wrap:anywhere;margin-top:3px}
-.unit-card small em{font-style:normal;color:#efd2a1}
-.unit-card .unit-fee{margin-top:1px}
-.unit-fee{flex:none;border:1px solid color-mix(in srgb,var(--tier) 55%,transparent);color:var(--tier);background:color-mix(in srgb,var(--tier) 12%,transparent);border-radius:5px;padding:1px 4px;font-size:.75rem;font-weight:760}
-.eligible{padding:0 14px 13px;display:flex;flex-wrap:wrap;gap:6px}
-.trait{font-size:.82rem;line-height:1.3;padding:4px 7px;border:1px solid #39535e;background:#192d36;color:#b7eddb;border-radius:6px}
-.trait b{color:#83e6be;margin-right:4px}
-.trait.special{border-color:#4e426c;background:#28213f;color:#ddd0fd}
-.trait.special b{color:var(--accent)}
-.sub-note{border-top:1px solid #2d3851;padding:9px 14px;color:#c7d2e8;font-size:.82rem;line-height:1.6}
-.sub-note strong{color:#f8dab0}
-.more{color:var(--muted);padding:12px 0 0;font-size:.83rem;line-height:1.6}
-footer{color:var(--dim);margin-top:20px;font-size:.8rem;line-height:1.7}
-footer a:hover{color:var(--ink)}
-.inline-picker{margin-top:9px;background:#151d30;color:var(--ink);border:1px solid #495577;border-radius:11px;overflow:hidden}
-.picker-head,.picker-footer{padding:10px;display:flex;gap:7px;align-items:center;justify-content:space-between}
-.picker-head h2{font-size:.98rem}
-.picker-head{border-bottom:1px solid var(--line)}
-.picker-footer{border-top:1px solid var(--line)}
-.picker-footer .hint{margin:0}
-.picker-actions{display:flex;align-items:center;gap:5px;flex:none}
-.picker-body{padding:10px;max-height:390px;max-height:min(54vh,390px);max-height:min(54dvh,390px);overflow:auto;-webkit-overflow-scrolling:touch}
-.close{padding:3px 9px;font-size:1.5rem;line-height:1}
-.small{width:auto;min-height:38px;padding:6px 17px}
-#picker-search{width:100%;padding:8px 11px;background:#0e1425;color:var(--ink);border:1px solid #455273;border-radius:8px;min-height:43px}
-.picker-group{margin-top:12px}
-.picker-group h3{color:var(--muted);font-size:.85rem;margin:8px 0}
-.picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.tile{min-height:39px;text-align:left;border:1px solid #38445f;border-radius:7px;background:#1c2540;font-size:.86rem;line-height:1.35;padding:7px 8px;overflow-wrap:anywhere}
-.tile:hover{border-color:var(--accent)}
-.tile[aria-pressed="true"]{border-color:#ab96ec;background:#392e58;color:#fbf4ff}
-.tile small{font-size:.75rem;color:#d8caff}
-.emblem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.emblem-control{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:4px}
-.stepper{height:31px;min-width:29px;padding:0;border:1px solid #404c68;background:#242f49;border-radius:6px}
-.stepper:hover{border-color:var(--accent)}
-.emblem-control span{font-size:.85rem;color:#e3d6fd;font-variant-numeric:tabular-nums;text-align:center}
-@media(pointer:coarse){.add,.tile,.small{min-height:44px}.stepper{min-height:40px}}
-@media(max-width:850px){.layout{grid-template-columns:minmax(270px,300px) minmax(0,1fr);gap:13px}.inputs,.results{padding:16px}.record{right:5%}.lineup{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:670px){.top-inner,.shell{width:calc(100% - 24px)}.top-inner{height:53px}.shell{padding-top:13px}.hero{min-height:185px;padding:22px 16px;margin-bottom:13px}.hero h1 span{display:block}.hero h1{font-size:2.05rem}.series{margin-bottom:8px;font-size:.75rem}.lead{font-size:.87rem;max-width:260px}.record{right:-37px;top:45%;opacity:.49;width:200px}.criteria{margin-top:10px}.criteria span{font-size:.8rem}.soundbars{display:none}.layout{grid-template-columns:1fr}.results{min-height:315px}.blank{min-height:240px}.lineup{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.solution-head,.lineup,.eligible,.sub-note{padding-left:9px;padding-right:9px}.picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.emblem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:370px){.lineup,.picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Product UI · 4/8 spacing, system type, opaque surfaces */
+:root {
+  color-scheme: dark;
+  --bg: #101014;
+  --panel: #1c1c23;
+  --raised: #292931;
+  --sheet: #212129;
+  --ink: #f5f5f7;
+  --muted: #afafbd;
+  --line: #373740;
+  --accent: #bba9f2;
+  --action: #c9bafa;
+  --on-accent: #211a34;
+  --tint: #302b42;
+  --gold: #f1d194;
+  --xs: 6px;
+  --sm: 10px;
+  --md: 14px;
+  --lg: 18px;
+  --xl: 28px;
+  --pill: 999px;
+  --pad: 24px;
+  --gutter: 32px;
+  --body: 1.0625rem;
+  --sub: .9375rem;
+  --note: .8125rem;
+  --caption: .75rem;
+  --snap: cubic-bezier(.25,.1,.3,1);
+  font-family: -apple-system,BlinkMacSystemFont,Inter,"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p { margin: 0 }
+body { background: var(--bg); color: var(--ink); font-size: var(--body); line-height: 1.4; overflow-wrap: anywhere }
+h1, h2, h3, b, strong { font-weight: 600 }
+h1 { font-size: 1.375rem; letter-spacing: -.012em }
+h2 { font-size: 1.25rem; letter-spacing: -.02em }
+h3 { font-size: var(--body); letter-spacing: -.016em }
+button, select, input { font: inherit; color: inherit; background: none; border: 0; min-width: 0; margin: 0; padding: 0 }
+button, summary, label, select, input[type=checkbox] { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button, summary, .group-head, .bar, .section-head, .metrics, .plan-head, .distribution, .search, .picker-head, .option-grid label {
+  display: flex; align-items: center; gap: 8px;
+}
+button, summary, select { min-height: 44px; border-radius: var(--sm); font-size: var(--sub); -webkit-user-select: none; user-select: none }
+button { justify-content: center; font-weight: 500; transition: transform .14s var(--snap), filter .14s var(--snap) }
+button:active, summary:active { transform: scale(.98); filter: brightness(.85) }
+button:disabled { cursor: progress }
+summary { list-style: none }
+summary::-webkit-details-marker { display: none }
+a { color: var(--action); text-decoration: none }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+::selection { color: var(--ink); background: #635185 }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.quiet { color: var(--muted); gap: 6px; min-width: 44px; padding-inline: 4px }
+.quiet .icon { width: 18px; height: 18px }
+.shell {
+  max-width: calc(1120px + var(--gutter)*2);
+  padding-inline: max(var(--gutter),env(safe-area-inset-left)) max(var(--gutter),env(safe-area-inset-right));
+  margin-inline: auto;
+}
+.top { padding-top: env(safe-area-inset-top); border-bottom: 1px solid #ffffff12 }
+.bar { min-height: 80px; gap: 12px }
+.mark { width: 36px; height: 36px; flex: none }
+.season, #picker-done { flex: none; white-space: nowrap }
+.form { container-type: inline-size }
+.season { font-size: var(--note); font-weight: 600; line-height: 1.25; color: var(--action); border-radius: var(--xs); background: var(--tint); padding: 4px 8px }
+#help { margin-inline-start: auto }
+#help .icon { width: 20px; height: 20px }
+.layout {
+  display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 32px;
+  align-items: start; padding-block: 32px max(48px,env(safe-area-inset-bottom));
+}
+#preview-note { grid-column: 1/-1 }
+.inputs, #result-panel { min-width: 0 }
+.inputs { position: sticky; top: 16px }
+.inputs:has(.options[open]) { position: static }
+.section-head { min-height: 44px; flex-wrap: wrap; margin-bottom: 12px }
+.section-head h2 { margin-right: auto }
+#reset { margin-right: -4px }
+.panel { background: var(--panel); border-radius: var(--lg); padding: var(--pad) }
+.group-head .icon, .options summary .icon:first-child { color: var(--action) }
+.meta { color: var(--muted); font-weight: 400; font-size: var(--note); margin-left: auto }
+.meta.chosen, #options-meta.chosen { color: var(--action); font-weight: 600 }
+.field { margin-bottom: 24px }
+@container (max-width: 17rem) {
+  .form .options summary { gap: 4px; font-size: 1rem }
+  .form #options-meta { font-size: var(--caption) }
+}
+@container (max-width: 14rem) {
+  .form .options summary .icon:last-child { margin-left: auto }
+  .form #options-meta { order: 1; flex-basis: 100%; text-align: left }
+}
+.field .group-head { margin-bottom: 12px }
+.selected { display: flex; gap: 8px; flex-wrap: wrap }
+.selected:empty { display: none }
+.field .selected { margin-bottom: 12px }
+.add, .optional-add { width: 100%; font-weight: 500 }
+.add { color: var(--action); min-height: 56px; border: 1px dashed #605771; background: #272432; border-radius: var(--sm) }
+.add .icon, .optional-add .icon { width: 18px; height: 18px; stroke-width: 2 }
+.chip {
+  color: #f2edff; border-radius: var(--pill); background: #3c3451; gap: 6px;
+  padding: 4px 10px 4px 6px; font-size: var(--note); min-height: 40px; max-width: 100%;
+}
+.chip .icon { width: 16px; height: 16px; color: #d3c7f9 }
+.face, .glyph { display: inline-block; flex: none; aspect-ratio: 1 }
+.face { background: var(--raised) url("pieces.webp") var(--pos) / 1000% 1000% no-repeat; width: 28px; border-radius: 50% }
+.glyph { background: url("traits.webp") var(--pos) / 700% 400% no-repeat; width: 20px }
+.chip .glyph { margin-inline: 4px 2px }
+.options { border-top: 1px solid var(--line); margin-bottom: 12px }
+.options summary { min-height: 64px; font-size: var(--body); flex-wrap: wrap; padding-block: 8px }
+.options strong { flex: none }
+#options-meta { text-align: right; word-break: keep-all }
+#jump-to-pin { display: none; color: var(--action); font-size: var(--note); padding: 0; justify-content: flex-start }
+#jump-to-pin .icon { width: 16px; height: 16px }
+.options summary .icon:last-child, .more summary .icon { color: var(--muted); width: 16px; transition: transform .18s var(--snap) }
+details[open] > summary .icon:last-child { transform: rotate(180deg) }
+.option-grid label { min-height: 48px; justify-content: space-between; flex-wrap: wrap; font-size: var(--sub) }
+.option-grid select { color: var(--action); text-align: end; background: var(--panel); max-width: 100% }
+input[role=switch] { appearance: none; border-radius: var(--pill); background: #545460; width: 48px; height: 28px; padding: 3px; flex: none }
+input[role=switch]::after { display: block; content: ''; width: 22px; aspect-ratio: 1; border-radius: 50%; background: white; transition: transform .2s var(--snap) }
+input[role=switch]:checked { background: var(--accent) }
+input[role=switch]:checked::after { transform: translateX(20px); background: var(--on-accent) }
+.hint, .plan-note, .details-body p, .tip { font-size: var(--note); color: var(--muted); line-height: 1.6 }
+.hint + .hint, #jump-to-pin[hidden] + .hint { margin-top: 8px }
+.optional { display: grid; gap: 8px; margin-block: 16px 12px }
+.optional-add { padding: 8px 12px; background: var(--raised) }
+.optional-add span { margin-left: auto; color: var(--action) }
+.optional .selected { margin-block: 8px }
+.options[open] { margin-bottom: 20px }
+.primary {
+  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: var(--body);
+  width: 100%; padding: 12px 16px; min-height: 54px; border-radius: var(--md);
+}
+.primary:disabled .icon { display: none }
+.primary:disabled::before, .spinner {
+  content: ''; width: 20px; aspect-ratio: 1; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(1turn) } }
 
-</style>
-  </head>
+/* A small record sleeve for the empty state. */
+.blank { display: grid; justify-items: center; align-content: center; text-align: center; min-height: 276px; gap: 8px }
+.blank h3 { font-size: 1.25rem }
+.blank p { color: var(--muted); font-size: var(--sub) }
+#empty { min-height: 410px }
+#sample { color: var(--action); margin-top: 4px }
+.album { font-size: 1rem; width: min(100%,28em); height: 10em; position: relative; margin-bottom: 16px; pointer-events: none }
+.sound { position: absolute; inset: 0; width: 100%; height: 100%; color: #393444 }
+.vinyl, .sleeve { position: absolute; width: 8em; height: 8em; top: 1em }
+.vinyl {
+  left: calc(50% - 1.75em); border-radius: 50%;
+  background:
+    radial-gradient(circle,#17151d 0 3%,#cabafa 3.5% 22%,#a18ad5 22.5% 23%,#d2bffa 23.5% 25%,transparent 25.5%),
+    repeating-radial-gradient(circle,#10101544 0 1px,#ffffff0b 1.2px 2px,transparent 2.4px 3px),
+    conic-gradient(from 50deg,#121218,#44434f 12%,#121218 24%,#101014 47%,#3f3e4d 62%,#151519 76%,#121218);
+  box-shadow: inset 0 0 0 1px #64616e, inset 0 0 0 4px #16161c;
+}
+.sleeve { left: calc(50% - 6.25em); transform: rotate(-8deg); padding: .32em; background: #afa0dd; border-radius: .32em; box-shadow: 1px 3px 8px #0003 }
+.cover { height: calc(100% - .9em); background: #252337 url("smeech.webp") 78% 50% / cover; border-radius: .12em }
+.album-label { display: flex; align-items: center; justify-content: space-between; height: 1.1em }
+.album-label svg { width: 1em; height: 1em }
+.album-label i { width: 2.1em; height: .48em; background: repeating-linear-gradient(90deg,#352f4a 0 2px,transparent 2px 4px,#352f4a 4px 5px,transparent 5px 6px) }
+#featured:not([hidden]) ~ #empty { display: none }
+
+/* The order of cards and portraits comes from the existing solver and ranking. */
+.result-head h2 { margin: 0 }
+.result-status { font-size: var(--note); color: var(--muted) }
+.warning, .near { color: var(--gold) }
+#edit-inputs { display: none }
+.tabs { display: flex; border-radius: var(--sm); padding: 4px; gap: 2px; background: var(--panel); flex-wrap: wrap }
+.tabs button { flex: 1 1 auto; min-height: 32px; border-radius: var(--xs); padding-inline: 12px; font-size: var(--note); color: var(--muted) }
+.tabs [aria-pressed=true] { background: #50446b; color: #f1eaff; font-weight: 600 }
+#ranking { margin-left: auto }
+#ranking button { flex: 1 1 0; white-space: nowrap }
+#ranking { min-width: min(100%, 22.5rem) }
+#results { display: grid; gap: 16px }
+#results:empty { display: none }
+#featured:not([hidden]) + #results:not(:empty) { margin-top: 16px }
+#result-panel { container-type: inline-size; scroll-margin-top: 8px }
+.solution { --pad: 20px; min-width: 0; padding-bottom: 4px }
+.solution.pinned { box-shadow: inset 0 0 0 1px #897047 }
+.plan-head { justify-content: space-between; flex-wrap: wrap; min-height: 32px; margin-bottom: 8px }
+.plan-head h3, .plan-name { display: inline-flex; align-items: center; gap: 6px; font-size: var(--sub); line-height: 1.5 }
+.plan-head h3 { flex-wrap: wrap }
+.plan-name { color: var(--muted) }
+.plan-name .icon { height: 16px; width: 16px }
+.first .plan-name { color: var(--action) }
+.pinned .plan-name { color: var(--gold) }
+.copy { gap: 6px; font-size: var(--note); border-radius: var(--pill); padding-inline: 12px; color: var(--ink); background: var(--raised); min-height: 32px; margin-left: auto }
+.copy .icon { width: 16px; height: 16px }
+.copy.done { color: var(--action) }
+.solution:focus-within { scroll-margin-top: 120px }
+.metrics { flex-wrap: wrap; font-weight: 500; font-size: var(--sub); gap: 8px 20px; color: #dddde5 }
+.metrics > span { display: inline-flex; align-items: baseline; gap: 6px }
+.metrics b { color: var(--ink); font-size: 1.75rem; line-height: 1.2; letter-spacing: -.02em }
+.metrics .score b { color: var(--action) }
+.metrics .near b { color: var(--gold) }
+.metrics .price { font-size: var(--note); color: var(--muted); align-items: center; gap: 4px }
+.price .icon { width: 16px; height: 16px; color: var(--gold) }
+.plan-note { margin-top: 8px }
+.lineup { display: grid; grid-template-columns: repeat(var(--columns),minmax(0,1fr)); gap: 12px 8px; margin-block: 20px; justify-items: center }
+.piece { min-width: 0; text-align: center; font-size: var(--note); line-height: 1.3; width: 100%; display: grid; justify-items: center; align-content: start; gap: 6px }
+.portrait { width: min(100%,56px); position: relative; border-radius: var(--sm); box-shadow: inset 0 0 0 2px var(--tier) }
+.cost, .tag { position: absolute; display: grid; place-items: center; font-size: .75rem; font-weight: 700; line-height: 1.2; border-radius: var(--xs) }
+.cost { min-width: 17px; min-height: 17px; bottom: -2px; right: -2px; background: var(--tier); color: #15151c }
+.tag { top: -4px; left: -4px; padding: 3px; color: var(--on-accent); background: #e0d6ff }
+.tag .icon { width: 12px; height: 12px; stroke-width: 2.5 }
+.distribution { padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--note); flex-wrap: wrap; gap: 8px 12px }
+.distribution > span { display: inline-flex; align-items: center; gap: 6px }
+.distribution .glyph { width: 16px }
+.distribution .icon { width: 16px; height: 16px; color: var(--muted) }
+.distribution > .label, .more summary { color: var(--muted); font-size: var(--note) }
+.distribution > .label { color: var(--action) }
+.more summary { justify-content: space-between; flex-wrap: wrap }
+.more summary span:last-of-type { margin-left: auto }
+.details-body { padding-bottom: 12px }
+.traits { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px }
+.trait { background: var(--raised); border-radius: var(--xs); display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: var(--note) }
+.trait .glyph { width: 16px }
+.trait b { color: var(--action) }
+.special { color: var(--muted) }
+.details-body p + p { margin-top: 4px }
+.tip { padding: 0 4px }
+
+
+/* Pickers share the same content on phones and wide screens. */
+body:has(dialog[open]) { overflow: hidden }
+dialog {
+  margin: auto; color: var(--ink); background: var(--sheet); border: 0; padding: 0;
+  width: min(660px,100% - 48px); max-width: none; max-height: 90vh; max-height: 90dvh;
+  border-radius: var(--xl); overflow: hidden; --enter: translateY(8px);
+}
+dialog[open] { display: flex; flex-direction: column; animation: enter .21s var(--snap) }
+dialog::backdrop { background: #050508ab }
+@keyframes enter { from { opacity: 0; transform: var(--enter) } }
+.picker-head { justify-content: space-between; flex: none; padding: 12px 16px 8px }
+.picker-head h2 { font-size: var(--body); text-align: center }
+#picker-close .icon, #guide-close .icon { width: 24px; height: 24px }
+#picker-done, #picker-fill { color: var(--action); font-weight: 600; font-size: var(--body) }
+#picker-fill { font-size: var(--sub) }
+#picker { height: min(780px,90dvh) }
+.picker-tools { padding: 0 var(--pad) 12px; flex: none }
+.search { background: #31313b; border-radius: var(--md); padding-inline: 12px; color: var(--muted) }
+.search input { flex: 1; min-height: 44px; color: var(--ink); outline: none; font-size: 1rem }
+.search:focus-within { box-shadow: inset 0 0 0 2px var(--accent) }
+.search input::placeholder { color: var(--muted); opacity: 1 }
+#picker-filters { margin-top: 12px; background: var(--bg) }
+#picker-filters button { padding: 4px; min-width: 44px }
+.picker-body, .guide-body { padding: 0 var(--pad) var(--pad); overflow-y: auto; overscroll-behavior: contain; flex: 1; scrollbar-color: #555460 transparent }
+.picker-group h3 { display: flex; align-items: center; gap: 8px; color: var(--tier); margin-block: 16px 8px; font-size: var(--sub) }
+.picker-group h3::before { content: ''; width: 4px; height: 14px; background: currentColor; border-radius: var(--xs) }
+.picker-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,4.5rem),1fr)); gap: 8px }
+.tile { position: relative; flex-direction: column; justify-content: flex-start; padding: 8px 4px; gap: 6px; font-size: var(--note); line-height: 1.35; background: var(--raised); width: 100% }
+.tile .face { width: min(100%,48px); border-radius: var(--sm) }
+.tile .checkmark { display: none }
+.tile[aria-pressed=true] { background: #413753; color: #f6f2ff; box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600 }
+.tile[aria-pressed=true] .checkmark { display: grid; place-items: center; padding: 3px; background: var(--accent); color: var(--on-accent); position: absolute; right: 3px; top: 3px; border-radius: var(--pill) }
+.checkmark .icon { width: 14px; height: 14px; stroke-width: 2.5 }
+.tile small { font-size: var(--caption); color: var(--gold) }
+.emblem-grid { margin-top: 12px; grid-template-columns: repeat(auto-fill,minmax(min(100%,9rem),1fr)) }
+.emblem-control { display: flex; flex-direction: column; align-items: center; gap: 4px }
+.emblem-control .tile { flex-direction: row; min-height: 52px; gap: 8px; padding: 8px 12px; text-align: left; font-size: var(--sub) }
+.emblem-control .glyph { width: 24px }
+.emblem-control .tile[aria-pressed=true] { padding-right: 24px }
+.emblem-control .tile[aria-pressed=true] .checkmark { top: auto; right: 6px }
+.quantity { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 144px; font-size: var(--sub); gap: 4px }
+.stepper { color: var(--action); min-width: 44px; background: var(--raised) }
+.stepper:disabled { opacity: .45; cursor: default }
+.picker-footer { padding: 8px var(--pad) max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); flex: none; color: var(--muted); font-size: var(--sub) }
+.picker-footer .group-head { justify-content: space-between; min-height: 44px }
+#picker-selected { overflow: auto; flex-wrap: nowrap; padding: 4px 2px; scrollbar-width: thin }
+#picker-selected .chip { flex: none }
+#guide { width: min(500px,100% - 48px) }
+#guide .picker-head { padding-left: var(--pad) }
+#guide .picker-head h2 { font-size: 1.25rem }
+.guide-body { font-size: var(--sub); line-height: 1.65; color: var(--muted) }
+.guide-body h3 { font-size: 1rem; color: var(--ink); margin-block: 16px 4px }
+.guide-body h3:first-child { margin-top: 4px; color: var(--action) }
+.sources { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--note); border-top: 1px solid var(--line); padding-top: 12px; margin-block: 16px 8px }
+.sources strong { width: 100% }
+.sources a { display: inline-flex; align-items: center; min-height: 44px }
+
+@container (max-width: 620px) {
+  .result-head { gap: 8px; min-height: 44px }
+  #ranking { width: 100% }
+  #ranking button { white-space: normal; padding-inline: 4px; flex: 1 1 max(20%,4rem) }
+  .lineup { grid-template-columns: repeat(var(--compact),minmax(0,1fr)) }
+  .solution { --pad: 16px }
+}
+@container (max-width: 370px) {
+  #ranking button { padding-inline: 0 }
+  .piece { font-size: var(--note) }
+  .lineup { margin-block: 16px }
+  .portrait { width: min(100%,52px) }
+}
+@container (max-width: 300px) {
+  #ranking button { font-size: var(--caption); flex-basis: max(20%,4rem) }
+  .piece { font-size: var(--caption) }
+  .metrics { gap: 8px 12px }
+  .lineup { grid-template-columns: repeat(4,minmax(0,1fr)) }
+}
+@media (max-width: 1068px) {
+  :root { --pad: 20px; --gutter: 24px }
+  .layout { grid-template-columns: minmax(300px,37%) minmax(0,1fr); gap: 20px; padding-top: 20px }
+  .bar { min-height: 68px }
+  #empty { min-height: 402px }
+  .album { font-size: .875rem }
+}
+@media (max-width: 800px) {
+  .shell { max-width: 680px }
+  .layout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding-top: 12px }
+  .inputs { position: static }
+  .bar { min-height: 64px; gap: 8px }
+  .mark { width: 28px; height: 28px }
+  h1 { font-size: 1.25rem }
+  h2 { font-size: var(--body) }
+  .season { padding: 3px 6px; font-size: var(--caption) }
+  #help { margin-right: -10px }
+  #help .icon { width: 22px; height: 22px }
+  .section-head { margin-bottom: 8px }
+  .quiet { font-size: var(--note) }
+  #jump-to-pin { display: flex }
+  .field { margin-bottom: 20px }
+  .field .group-head { margin-bottom: 8px }
+  .field h3, .options summary { font-size: 1rem }
+  .options summary { min-height: 56px }
+  .options { margin-bottom: 8px }
+  .add { min-height: 48px }
+  .primary { min-height: 52px; border-radius: var(--pill) }
+  #edit-inputs:not([hidden]) { display: flex; margin-left: auto }
+  .result-head { background: var(--bg); position: sticky; top: 0; z-index: 2; row-gap: 0; padding-block: env(safe-area-inset-top) 8px; margin-bottom: 0 }
+  #ranking { width: 100% }
+  #empty { min-height: 272px; padding-block: 20px 12px }
+  .blank h3 { font-size: var(--body) }
+  .blank p { font-size: var(--note) }
+  .album { font-size: .6875rem; margin-bottom: 4px }
+  #sample { font-size: var(--sub); margin-top: 0 }
+  #results { gap: 12px }
+}
+@media (max-width: 600px) {
+  :root { --pad: 16px; --gutter: 16px }
+  #help span { display: none }
+  #picker, #guide { width: 100%; margin: auto 0 0; border-radius: var(--xl) var(--xl) 0 0; max-height: calc(100dvh - max(20px, env(safe-area-inset-top))); --enter: translateY(40px) }
+  #picker { height: 90dvh }
+  .picker-head { padding: 8px 12px }
+  .picker-tools { padding-bottom: 8px }
+  .picker-body, .guide-body, .picker-tools, .picker-footer { padding-inline: max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right)) }
+  .guide-body { padding-bottom: max(var(--pad), env(safe-area-inset-bottom)) }
+  #picker-filters { margin-top: 8px }
+  .emblem-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,8.25rem),1fr)) }
+  .emblem-control .tile { padding-inline: 8px; font-size: var(--sub) }
+  #picker-selected { padding-block: 2px }
+  .picker-footer { padding-top: 4px }
+  .picker-grid:not(.emblem-grid) { grid-template-columns: repeat(auto-fill,minmax(min(100%,4rem),1fr)) }
+  .plan-head { margin-top: -4px; margin-bottom: 4px }
+  .metrics { gap: 8px 16px }
+  .lineup { row-gap: 12px }
+  .more summary { gap: 4px }
+}
+@media (max-width: 359px) {
+  h1 { font-size: var(--body) }
+  .bar { gap: 6px }
+  #options-meta { font-size: var(--caption) }
+  #picker-filters button { min-width: 44px }
+}
+@media (max-height: 620px) {
+  .inputs, .result-head { position: static }
+  .picker-head { padding-block: 4px }
+  #picker { height: 100dvh; max-height: 100dvh }
+}
+@media (max-width: 800px), (pointer: coarse) {
+  .tabs button, .chip, .copy { min-height: 44px }
+  .tabs button { min-width: 44px }
+  .copy { background: none; margin-right: -8px; color: var(--action) }
+}
+@media (hover: hover) {
+  button:not(:disabled):hover, summary:hover { filter: brightness(1.13) }
+  .quiet:hover, .more summary:hover, .tabs button:hover { color: var(--ink) }
+  .add:hover, .tile[aria-pressed=false]:hover, .optional-add:hover { background: #363147 }
+  a:hover { text-decoration: underline }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
+  button:active, summary:active { transform: none }
+}
+@media (prefers-contrast: more) {
+  :root { --muted: #e5e5ee; --line: #a7a7b5; --action: #e3d9ff }
+  .panel, .add, .tabs, .tile, .chip, .search, dialog { outline: 1px solid var(--line) }
+  button[aria-pressed=true] { outline: 2px solid var(--action) }
+}
+@media (forced-colors: active) {
+  button, input, .panel { border: 1px solid ButtonText }
+  [aria-pressed=true], .chip { outline: 2px solid Highlight }
+  input[role=switch] { appearance: auto; width: 24px; height: 24px }
+  input[role=switch]::after { display: none }
+  .face, .cost, .glyph { forced-color-adjust: none }
+  .glyph { background-color: #333; border-radius: 3px }
+  .icon { color: ButtonText }
+}
+
+  </style>
+</head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="5.5" cy="18" rx="3.5" ry="3"/><ellipse cx="17.5" cy="16" rx="3.5" ry="3"/></symbol>
+    <symbol id="i-badge" viewBox="0 0 24 24"><path d="m12 2 9 5v7l-9 8-9-8V7z"/><path d="m12 7 4 4-4 5-4-5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.85 2.85 0 1 1 4.1 2.5c-1 .6-1.3 1.1-1.3 2.2M12 17h.01" stroke-width="2"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 11h.1M12 11h.1M16 11h.1M8 14.5h.1M12 14.5h.1M16 14.5V18M8 18h.1M12 18h.1" stroke-width="2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M15 5v-.5A1.5 1.5 0 0 0 13.5 3h-8A2.5 2.5 0 0 0 3 5.5V14a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" stroke-width="2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m15 3 6 6-2 1-5 5v4l-9-9h4l5-5zM9.5 14.5 3 21"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8.5" ry="3.5"/><path d="M3.5 6v6c0 4.7 17 4.7 17 0V6M3.5 12v5.5c0 4.7 17 4.7 17 0V12"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0M12 15v2"/></symbol>
+  </svg>
   <header class="top">
-    <div class="top-inner"><span class="brand"><i class="mark" aria-hidden="true">♫</i> 棱彩配队</span>
-      <span class="season">金铲铲之战 <b>·</b> S19 / 19.1</span></div>
+    <div class="shell bar">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 16v8m8-16v21M19 4v32m8-25v21m8-16v8" fill="none" stroke="#bcaafa" stroke-linecap="round" stroke-width="5.5" transform="translate(4 0) skewX(-9)"/></svg>
+      <h1>史密奇阵容计算器</h1><span class="season">S19</span>
+      <button type="button" id="help" aria-label="解锁说明" aria-haspopup="dialog" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg><span>解锁说明</span></button>
+    </div>
   </header>
-  <main class="shell">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="series">S19 · 棱彩音乐盛典</p>
-        <h1>史密奇<span>解锁计算器</span></h1>
-        <p class="lead">选本局的合奏棋子和已有纹章，快速凑齐九羁绊。</p>
-        <div class="criteria"><span>等级 ≥ <b>9</b></span><span>非唯一羁绊 ≥ <b>9</b></span></div>
+  <main class="shell layout">
+    <p id="preview-note">请在支持 JavaScript 的浏览器中打开计算器。</p>
+    <section class="inputs" aria-labelledby="input-title">
+      <div class="section-head">
+        <h2 id="input-title">本局条件</h2>
+        <button type="button" class="quiet" id="reset"><svg class="icon" aria-hidden="true"><use href="#i-reset"></use></svg>重置</button>
       </div>
-      <div class="record" aria-hidden="true"><div class="record-center">9<small>羁绊</small></div></div>
-      <div class="soundbars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </section>
-    <p class="preview-note" id="preview-note">如果这条提示一直显示，当前预览无法运行计算器。请下载 HTML 文件，再用支持本地 JavaScript 的浏览器或 HTML 查看器打开。</p>
-    <div class="layout">
-      <section class="panel inputs" aria-labelledby="input-title">
-        <div class="panel-head"><h2 id="input-title">本局条件</h2><button class="quiet" id="reset" type="button">重置</button></div>
-        <section class="form-group">
-          <div class="group-head"><h3>合奏棋子</h3><span id="medley-count" class="meta">0 张</span></div>
-          <p class="hint">点选游戏里显示的合奏成员，后续候选会自动缩小。</p>
+      <div class="panel form">
+        <section class="field">
+          <div class="group-head"><svg class="icon" aria-hidden="true"><use href="#i-music"></use></svg><h3>合奏棋子</h3><span id="medley-count" class="meta"></span></div>
           <div class="selected" id="medley-list"></div>
-          <button class="add" data-picker="medley" aria-controls="picker" aria-expanded="false" type="button"><span aria-hidden="true">＋</span> 添加合奏棋子</button>
+          <button class="add" data-picker="medley" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>添加合奏棋子</button>
         </section>
-        <section class="form-group">
-          <div class="group-head"><h3>已有纹章</h3><span id="emblems-count" class="meta">0 枚</span></div>
+        <section class="field">
+          <div class="group-head"><svg class="icon" aria-hidden="true"><use href="#i-badge"></use></svg><h3>已有纹章</h3><span id="emblems-count" class="meta"></span></div>
           <div class="selected" id="emblems-list"></div>
-          <button class="add" data-picker="emblems" aria-controls="picker" aria-expanded="false" type="button"><span aria-hidden="true">＋</span> 添加纹章</button>
+          <button class="add" data-picker="emblems" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>添加纹章</button>
         </section>
         <details class="options">
-          <summary>阵容限制</summary>
+          <summary><svg class="icon" aria-hidden="true"><use href="#i-tune"></use></svg><strong>阵容限制</strong><span id="options-meta" class="meta"></span><svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></summary>
           <div class="option-grid">
             <label>人口上限<select id="population"><option value="8">8 人口</option><option value="9" selected>9 人口</option><option value="10">10 人口</option><option value="11">11 人口</option><option value="12">12 人口</option></select></label>
             <label>最高费用<select id="cost"><option value="3">3 费</option><option value="4">4 费</option><option value="5">5 费</option><option value="7" selected>7 费</option></select></label>
             <label>合奏要求<select id="minimumMedley"><option value="0">尽量保留</option><option value="3">至少开 3 合奏</option><option value="5">至少开 5 合奏</option></select></label>
-            <div class="checks">
-              <label class="check"><input type="checkbox" id="countMedley"> 将合奏计入解锁数</label>
-              <label class="check"><input type="checkbox" id="allowUnlocks" aria-describedby="unlock-hint"> <span>允许加入解锁卡<small style="display:block;color:var(--muted);line-height:1.55">（国风棋子、提莫、阿卡丽除外）</small></span></label>
-            </div>
+            <label>将合奏计入解锁数<input type="checkbox" role="switch" id="countMedley"></label>
+            <label>允许加入解锁卡<input type="checkbox" role="switch" id="allowUnlocks" aria-describedby="unlock-hint"></label>
           </div>
-          <p class="hint">单人专属羁绊不计入解锁数，合奏默认不计入。</p>
           <p class="hint" id="unlock-hint"></p>
-          <p class="hint" id="eight-hint" hidden>8 人口至少带一张四费后排，优先配四费前排，三费数量不限。锤石方案靠后。</p>
-          <p class="hint" id="easy-unlocks-hint" hidden>弗拉基米尔、塔莉垭和派克可作为 8 人口的五费选择。</p>
+          <button type="button" id="jump-to-pin" hidden>查看金克丝九羁绊<svg class="icon" aria-hidden="true"><use href="#i-down"></use></svg></button>
+          <p class="hint" id="eight-hint" hidden>8 人口至少带一张四费后排，优先配四费前排，三费数量不限。含锤石的方案靠后。</p>
+          <p class="hint" id="easy-unlocks-hint" hidden>优先考虑易解锁的五费棋子弗拉基米尔、塔莉垭和派克。</p>
           <div class="optional">
-            <button class="add" data-picker="keep" aria-controls="picker" aria-expanded="false" type="button">必留棋子 <span id="keep-count"></span></button>
-            <div class="selected" id="keep-list"></div>
-            <div id="manual-unlocks">
-            <button class="add" data-picker="unlocked" aria-controls="picker" aria-expanded="false" type="button">已解锁棋子 <span id="unlocked-count"></span></button>
-            <div class="selected" id="unlocked-list"></div>
+            <div>
+              <button class="optional-add" data-picker="keep" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button">必留棋子<span id="keep-count"></span><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+              <div class="selected" id="keep-list"></div>
             </div>
-            <button class="add" data-picker="stars" aria-controls="picker" aria-expanded="false" type="button">标记 2 星 / 3 星 <span id="stars-count"></span></button>
-            <div class="selected" id="stars-list"></div>
-            <p class="hint">K/DA 按总星级计算。未标记棋子按 1 星，K/DA 纹章按佩戴者星级计算。</p>
+            <div id="manual-unlocks">
+              <button class="optional-add" data-picker="unlocked" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button">已解锁棋子<span id="unlocked-count"></span><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+              <div class="selected" id="unlocked-list"></div>
+            </div>
+            <div>
+              <button class="optional-add" data-picker="stars" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" type="button">标记 2 星 / 3 星<span id="stars-count"></span><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+              <div class="selected" id="stars-list"></div>
+            </div>
           </div>
+          <p class="hint">K/DA 按总星级计算，未标记的棋子按 1 星，纹章按佩戴者的星级计算。</p>
         </details>
-        <button class="primary" id="calculate" type="button"><span aria-hidden="true">✦</span> 计算解锁阵容</button>
-        <button class="sample quiet" id="sample" type="button">试用一局示例</button>
-      </section>
-      <section class="panel results" id="result-panel" aria-labelledby="result-title">
-        <div class="panel-head result-head"><h2 id="result-title">解锁方案</h2><div class="result-status" id="result-status" aria-live="polite">等待计算</div></div>
-        <div id="featured" hidden></div>
+        <button class="primary" id="calculate" type="button"><svg class="icon" aria-hidden="true"><use href="#i-calc"></use></svg><span>计算解锁阵容</span></button>
+      </div>
+    </section>
+    <section id="result-panel" aria-labelledby="result-title">
+      <div class="section-head result-head">
+        <h2 id="result-title">解锁方案</h2>
+        <span id="result-status" role="status" class="result-status"></span>
+        <button type="button" class="quiet" id="edit-inputs" hidden>调整条件<svg class="icon" aria-hidden="true"><use href="#i-up"></use></svg></button>
         <div id="ranking" class="tabs" role="group" aria-label="结果排序" hidden>
           <button data-rank="high" type="button" aria-pressed="true">高费优先</button>
           <button data-rank="recommended" type="button" aria-pressed="false">保留合奏</button>
           <button data-rank="cheap" type="button" aria-pressed="false">省金币</button>
           <button data-rank="traits" type="button" aria-pressed="false">更多羁绊</button>
         </div>
-        <div id="results" aria-live="polite" aria-busy="false">
-          <div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>解锁阵容会显示在这里</p><span>可以只填合奏，也可以直接算无纹章方案。</span></div>
+      </div>
+      <div id="featured" hidden></div>
+      <div id="results" aria-busy="false"></div>
+      <div id="empty" class="panel blank">
+        <div class="album" aria-hidden="true">
+          <svg viewBox="0 0 440 160" class="sound" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
+            <path d="M8 78v4M432 78v4M14 77v6M426 77v6M20 75v10M420 75v10M26 77v6M414 77v6M32 75v10M408 75v10M38 72v16M402 72v16M44 66v28M396 66v28M50 74v12M390 74v12M56 76v8M384 76v8M62 70v20M378 70v20M68 67v26M372 67v26M74 59v42M366 59v42M80 65v30M360 65v30M86 73v14M354 73v14M92 70v20M348 70v20M98 61v38M342 61v38M104 53v54M336 53v54M110 43v74M330 43v74M116 58v44M324 58v44M122 69v22M318 69v22M128 63v34M312 63v34M134 55v50M306 55v50M140 67v26M300 67v26M146 71v18M294 71v18M152 66v28M288 66v28M158 54v52M282 54v52M164 47v66M276 47v66M170 63v34M270 63v34M176 72v16M264 72v16M182 74v12M258 74v12M188 66v28M252 66v28M194 60v40M246 60v40M200 69v22M240 69v22"/>
+          </svg>
+          <div class="vinyl"></div>
+          <div class="sleeve">
+            <div class="cover"></div>
+            <div class="album-label"><svg viewBox="0 0 40 40"><path d="M3 16v8m8-16v21M19 4v32m8-25v21m8-16v8" fill="none" stroke="#252337" stroke-linecap="round" stroke-width="5.5" transform="translate(4 0) skewX(-9)"/></svg><i></i></div>
+          </div>
         </div>
-      </section>
-    </div>
-    <footer>S19 19.1 · <a href="https://www.taptap.cn/game-event/14352" target="_blank" rel="noopener noreferrer">赛季公告</a> · <a href="https://www.littlebuddybot.com/zh/19.1/set/" target="_blank" rel="noopener noreferrer">弈子与羁绊资料</a> · <a href="https://www.littlebuddybot.com/zh/19.1/collab-groups/" target="_blank" rel="noopener noreferrer">合奏分组</a> · <a href="https://shouyou.3dmgame.com/gl/645191.html" target="_blank" rel="noopener noreferrer">解锁条件</a></footer>
+        <h3 id="empty-title">等待计算</h3>
+        <p id="empty-note">没有合奏或纹章，也可以直接计算。</p>
+        <button class="quiet" id="sample" type="button">试用一局示例<svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+      </div>
+    </section>
   </main>
-  <section class="inline-picker" id="picker" aria-labelledby="picker-title" hidden>
-    <div class="picker-head"><div><h2 id="picker-title"></h2><p class="hint" id="picker-hint"></p></div>
-      <button class="quiet close" id="picker-close" aria-label="关闭选择器" type="button">×</button></div>
-    <div class="picker-body">
-      <input id="picker-search" aria-label="搜索" type="search" autocomplete="off">
-      <div id="picker-selected" class="selected"></div>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="picker-head"><h2 id="guide-title">解锁说明</h2><button class="quiet" id="guide-close" type="button" aria-label="关闭说明"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+    <div class="guide-body">
+      <h3>9 级 · 激活 9 个非唯一羁绊</h3>
+      <p>上齐棋子、分配好纹章后，再刷新商店。单人专属羁绊不计入解锁数，合奏默认也不计入。</p>
+      <h3>本局有合奏或纹章</h3>
+      <p>选中合奏棋子后，列表只保留同组候选。只剩一组时可点「补全本组」。娑娜是固定成员，无需手动添加。重复的纹章可用加减按钮调整数量。</p>
+      <h3>8 人口过渡</h3>
+      <p>在「阵容限制」中选择 8 人口并允许加入解锁卡，就能看到金克丝九羁绊方案。保留这八张牌升到 9 级，再刷新商店。</p>
+      <div class="sources"><strong>金铲铲之战 · S19 19.1</strong>
+        <a href="https://www.taptap.cn/game-event/14352" target="_blank" rel="noopener noreferrer">赛季公告</a> <a href="https://www.littlebuddybot.com/zh/19.1/set/" target="_blank" rel="noopener noreferrer">弈子与羁绊资料</a> <a href="https://www.littlebuddybot.com/zh/19.1/collab-groups/" target="_blank" rel="noopener noreferrer">合奏分组</a> <a href="https://shouyou.3dmgame.com/gl/645191.html" target="_blank" rel="noopener noreferrer">解锁条件</a>
+      </div>
+      <p class="hint">棋子与羁绊图标来自 Riot Games / Data Dragon。本工具为玩家制作，与 Riot Games 无关联。</p>
+    </div>
+  </dialog>
+  <dialog id="picker" aria-labelledby="picker-title" aria-describedby="picker-hint">
+    <div class="picker-head">
+      <button class="quiet" id="picker-close" aria-label="关闭选择器" type="button" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      <h2 id="picker-title"></h2>
+      <button class="quiet" id="picker-done" type="button">完成</button>
+    </div>
+    <div class="picker-tools">
+      <div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><input id="picker-search" aria-label="搜索" type="search" autocomplete="off" enterkeyhint="search"></div>
       <div id="picker-filters" class="tabs" role="group" aria-label="费用筛选"></div>
+    </div>
+    <div class="picker-body">
+      <p class="hint" id="picker-hint"></p>
       <div id="picker-items"></div>
     </div>
-    <div class="picker-footer"><span id="picker-count" class="hint"></span><div class="picker-actions"><button class="quiet" id="picker-fill" type="button" hidden>补全本组</button><button class="primary small" id="picker-done" type="button">完成</button></div></div>
-  </section>
+    <div class="picker-footer">
+      <div id="picker-selected" class="selected"></div>
+      <div class="group-head">
+        <span id="picker-count" role="status"></span>
+        <button class="quiet" id="picker-fill" type="button" hidden>补全本组</button>
+      </div>
+    </div>
+  </dialog>
+
 <script>
 (() => {
   // S19 19.1. Arrays hold the first and subsequent activation breakpoints.
@@ -801,16 +1132,42 @@ footer a:hover{color:var(--ink)}
     return state[mode].map(id => [id, 1]);
   }
 
+  function icon(name) {
+    return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  }
+
+  // The two local sprite sheets use the original unit and trait indices.
+  function sprite(id, emblem = false, markers = '') {
+    const columns = emblem ? 7 : 10;
+    const rows = emblem ? 4 : 10;
+    const pos = `${(id % columns) * 100 / (columns - 1)}% ${Math.floor(id / columns) * 100 / (rows - 1)}%`;
+    const kind = emblem ? 'glyph' : markers ? 'face portrait' : 'face';
+    return `<span class="${kind}" style="--pos:${pos}" aria-hidden="true">${markers}</span>`;
+  }
+
   function chip(mode, id, count) {
-    const name = mode === 'emblems' ? traits[id].name : units[id].name;
+    const emblem = mode === 'emblems';
+    const name = emblem ? traits[id].name : units[id].name;
     const quantity = mode === 'stars' ? ` ${count}★` : (count > 1 ? ` ×${count}` : '');
-    return `<button type="button" class="chip" data-remove="${mode}" data-id="${id}" aria-label="移除${name}${quantity}">${name}${quantity}<span aria-hidden="true" class="x">×</span></button>`;
+    return `<button type="button" class="chip" data-remove="${mode}" data-id="${id}" aria-label="移除${name}${quantity}">${sprite(id, emblem)}${name}${quantity}${icon('close')}</button>`;
+  }
+
+  function showEmpty(changed = false) {
+    $('results').innerHTML = '';
+    $('ranking').hidden = true;
+    $('result-status').textContent = '';
+    $('result-status').className = 'result-status';
+    $('empty-title').textContent = changed ? '条件已更新' : '等待计算';
+    $('empty-note').textContent = changed ? '重新计算，查看符合当前条件的阵容。' : '没有合奏或纹章，也可以直接计算。';
+    $('empty').hidden = false;
+    $('edit-inputs').hidden = $('featured').hidden;
   }
 
   function renderControls() {
     for (const mode of Object.keys(config)) {
       const entries = selectedEntries(mode);
       $(`${mode}-list`).innerHTML = entries.map(([id, count]) => chip(mode, id, count)).join('');
+      $(mode + '-count').classList.toggle('chosen', entries.length > 0);
       const total = entries.reduce((sum, [, count]) => sum + (mode === 'emblems' ? count : 1), 0);
       $(`${mode}-count`).textContent = mode === 'emblems' ? `${total} 枚` :
         (total || mode === 'medley' ? `${total} 张` : '');
@@ -819,6 +1176,12 @@ footer a:hover{color:var(--ink)}
     $('countMedley').checked = state.countMedley;
     $('allowUnlocks').checked = state.allowUnlocks;
     $('manual-unlocks').hidden = state.allowUnlocks;
+    const changed = state.population !== 9 || state.cost !== 7 || state.allowUnlocks || state.minimumMedley ||
+      state.countMedley || state.keep.length || state.unlocked.length || Object.keys(state.stars).length;
+    $('options-meta').classList.toggle('chosen', Boolean(changed));
+    $('options-meta').textContent = state.allowUnlocks
+      ? `${state.population} 人口 · ${state.cost} 费 · 含解锁卡`
+      : `${state.population} 人口 · 最高 ${state.cost} 费`;
     previewFeatured();
     $('eight-hint').hidden = state.population !== 8;
     $('easy-unlocks-hint').hidden = state.population !== 8 || !state.allowUnlocks;
@@ -829,6 +1192,7 @@ footer a:hover{color:var(--ink)}
 
   function previewFeatured() {
     const pin = globalThis.S19Solver.featuredPlan(state);
+    $('jump-to-pin').hidden = !pin;
     $('featured').hidden = !pin;
     $('featured').innerHTML = pin ? renderPlan(pin, -1) : '';
   }
@@ -837,12 +1201,11 @@ footer a:hover{color:var(--ink)}
     storeState();
     renderControls();
     if (snapshot && JSON.stringify(state) !== snapshot) {
-      $('result-status').className = 'result-status warning';
-      $('result-status').textContent = '条件已变更，请重新计算';
-      $('ranking').hidden = true;
-      $('results').innerHTML = '';
+      showEmpty(true);
     } else if (result) {
       renderResults();
+    } else if (!snapshot) {
+      showEmpty();
     }
   }
 
@@ -874,10 +1237,16 @@ footer a:hover{color:var(--ink)}
           name === trait.name && normalize(alias).includes(value)));
       $('picker-items').innerHTML = list.length ? `<div class="picker-grid emblem-grid">${list.map(trait => {
         const qty = state.emblems[trait.index] || 0;
-        return `<div class="emblem-control"><button type="button" class="tile" data-choose="${trait.index}" aria-pressed="${qty > 0}">${trait.name}</button>` +
-          (qty ? `<button type="button" class="stepper" data-step="-1" data-id="${trait.index}" aria-label="减少${trait.name}纹章">−</button><span>${qty}</span>` : '') +
-          (qty && qty < 3 ? `<button type="button" class="stepper" data-step="1" data-id="${trait.index}" aria-label="增加${trait.name}纹章">+</button>` : '') +
-          '</div>';
+        return `<div class="emblem-control">
+          <button type="button" class="tile" data-choose="${trait.index}" aria-pressed="${qty > 0}">
+            ${sprite(trait.index, true)}${trait.name}<span class="checkmark">${icon('check')}</span>
+          </button>
+          ${qty ? `<div class="quantity">
+            <button type="button" class="stepper" data-step="-1" data-id="${trait.index}" aria-label="减少${trait.name}纹章">${icon('minus')}</button>
+            <b>${qty}</b>
+            <button type="button" class="stepper" data-step="1" data-id="${trait.index}" aria-label="增加${trait.name}纹章" ${qty === 3 ? 'disabled' : ''}>${icon('plus')}</button>
+          </div>` : ''}
+        </div>`;
       }).join('')}</div>` : '<p class="hint">没有找到匹配的纹章。</p>';
     } else {
       $('picker-filters').hidden = false;
@@ -897,9 +1266,10 @@ footer a:hover{color:var(--ink)}
           const unitId = unit.index;
           const active = pickerMode === 'stars' ? Boolean(state.stars[unitId]) : state[pickerMode].includes(unitId);
           const indicator = pickerMode === 'stars' && active ? `<small> ${state.stars[unitId]}★</small>` : '';
-          return `<button type="button" class="tile" data-choose="${unitId}" aria-pressed="${active}">${unit.name}${indicator}</button>`;
+          return `<button type="button" class="tile" data-choose="${unitId}" aria-pressed="${active}">
+            ${sprite(unitId)}<span>${unit.name}${indicator}</span><span class="checkmark">${icon('check')}</span></button>`;
         }).join('');
-        return `<div class="picker-group"><h3>${fee} 费</h3><div class="picker-grid">${tiles}</div></div>`;
+        return `<div class="picker-group" style="--tier:${tierColors[fee]}"><h3>${fee} 费</h3><div class="picker-grid">${tiles}</div></div>`;
       }).join('') : '<p class="hint">没有找到匹配的棋子。</p>';
     }
     if (focusedChoice) {
@@ -907,41 +1277,71 @@ footer a:hover{color:var(--ink)}
         `[data-fee="${focus.dataset.fee}"]`;
       if (focus.dataset.step !== undefined) selector = `[data-step="${focus.dataset.step}"][data-id="${focus.dataset.id}"]`;
       const next = $('picker').querySelector(selector) || $('picker').querySelector(`[data-choose="${focus.dataset.id}"]`);
-      (next || search).focus({ preventScroll: true });
+      (next && !next.disabled ? next : $('picker').querySelector(`[data-choose="${focus.dataset.id}"]`) || search).focus({ preventScroll: true });
     }
     where.scrollTop = scrolled;
   }
 
-  function closePicker(restoreFocus = true) {
+  function closePicker() {
     if (!pickerTrigger) return;
-    $('picker').hidden = true;
+    $('picker').close();
     pickerTrigger.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) pickerTrigger.focus({ preventScroll: true });
+    pickerTrigger.focus({ preventScroll: true });
     pickerTrigger = null;
     pickerMode = null;
   }
 
   function openPicker(mode, trigger) {
-    if (trigger === pickerTrigger) {
-      closePicker(false);
-      return;
-    }
-    closePicker(false);
     const panel = $('picker');
-    trigger.insertAdjacentElement('afterend', panel);
     pickerTrigger = trigger;
     pickerMode = mode;
     pickerFee = 0;
     $('picker-title').textContent = config[mode][0];
     $('picker-hint').textContent = config[mode][1];
     $('picker-search').value = '';
-    $('picker-search').placeholder = mode === 'emblems' ? '搜索纹章，例如 爵士乐' : '搜索棋子、别名或羁绊';
-    panel.querySelector('.picker-body').scrollTop = 0;
-    panel.hidden = false;
+    $('picker-search').placeholder = mode === 'emblems' ? '搜索纹章名称' : '搜索棋子、别名或羁绊';
     trigger.setAttribute('aria-expanded', 'true');
     displaySearch();
-    if (matchMedia('(pointer:fine)').matches) $('picker-search').focus();
-    else $('picker-title').scrollIntoView({ block: 'nearest' });
+    panel.showModal();
+    panel.querySelector('.picker-body').scrollTop = 0;
+    $('picker-selected').scrollLeft = 0;
+    if (matchMedia('(pointer:fine)').matches) $('picker-search').focus({ preventScroll: true });
+  }
+
+  $('help').addEventListener('click', () => $('guide').showModal());
+  $('guide-close').addEventListener('click', () => $('guide').close());
+  for (const dialog of [$('picker'), $('guide')]) {
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+        if (dialog === $('picker')) closePicker();
+        else dialog.close();
+      }
+    });
+  }
+
+  $('picker').addEventListener('cancel', event => {
+    event.preventDefault();
+    closePicker();
+  });
+
+  $('edit-inputs').addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    document.querySelector('[data-picker="medley"]').focus({ preventScroll: true });
+  });
+
+  for (const bar of [$('ranking'), $('picker-filters')]) {
+    bar.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const buttons = Array.from(bar.querySelectorAll('button'));
+      const delta = event.key === 'ArrowLeft' ? -1 : 1;
+      const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 :
+        (buttons.indexOf(event.target) + delta + buttons.length) % buttons.length;
+      buttons[index].focus();
+      buttons[index].click();
+    });
   }
 
   function toggle(id) {
@@ -974,36 +1374,49 @@ footer a:hover{color:var(--ink)}
     const pieces = [...plan.board].sort((a, b) => ranking === 'high'
       ? units[b].cost - units[a].cost || Number(isMedley(b)) - Number(isMedley(a)) || a - b
       : Number(isMedley(b)) - Number(isMedley(a)) || units[a].cost - units[b].cost || a - b);
+    const details = [];
     const cards = pieces.map(id => {
       const unit = units[id];
-      const assigned = plan.worn.filter(entry => entry.unit === id).map(entry => traits[entry.trait].name);
       const position = state.population === 8 ? (globalThis.S19Solver.isBack(id) ? '四费后排' : globalThis.S19Solver.isFront(id) ? '四费前排' : '') : '';
       const flags = [position, unit.locked ? (state.unlocked.includes(id) ? '已解锁' : '解锁卡') : '', isMedley(id) ? '合奏' : '', unit.slots === 2 ? '占 2 人口' : '', state.stars[id] ? `${state.stars[id]}★` : ''].filter(Boolean);
-      return `<div class="unit-card ${isMedley(id) ? 'medley' : ''}" style="--tier:${tierColors[unit.cost]}">
-        <span class="unit-fee" aria-label="${unit.cost} 费">${unit.cost}</span>
-        <div><b>${unit.name}</b>${flags.length ? `<small>${flags.join(' · ')}</small>` : ''}
-        ${assigned.length ? `<small><em>佩戴 ${assigned.join('、')}</em></small>` : ''}</div></div>`;
+      if (flags.length) details.push(`<p>${unit.name} · ${flags.join(' · ')}</p>`);
+      const markers = `<span class="cost">${unit.cost}</span>` + (isMedley(id) ? `<span class="tag">${icon('music')}</span>` : '');
+      return `<div class="piece" style="--tier:${tierColors[unit.cost]}" title="${unit.cost} 费 ${unit.name} ${flags.join(' · ')}">
+        ${sprite(id, false, markers)}<span>${unit.name}</span></div>`;
     }).join('');
     const active = plan.active.map(trait => {
       const amount = trait.name === 'K/DA' ? `${trait.count}★` : trait.tier;
-      return `<span class="trait ${trait.counted ? '' : 'special'}"><b>${amount}</b>${trait.name}${trait.counted ? '' : ' · 不计入'}</span>`;
+      return `<span class="trait ${trait.counted ? '' : 'special'}">${sprite(trait.id, true)}<b>${amount}</b>${trait.name}${trait.counted ? '' : ' · 不计入'}</span>`;
     }).join('');
-    const badgePlan = plan.worn.map(({ trait, unit }) => `${traits[trait].name}给${units[unit].name}`).join('、');
-    const kept = state.medley.length ? ` · 保留 ${plan.retained}/${state.medley.length} 张合奏` : '';
+    const distribution = plan.worn.map(({ trait, unit }) =>
+      `<span>${sprite(trait, true)}${traits[trait].name}${icon('arrow')}<b>${units[unit].name}</b></span>`).join('');
+    const kept = state.medley.length ? `保留 ${plan.retained}/${state.medley.length} 张合奏` : '';
     const highBreakdown = [
       [7, plan.sevenCosts], [5, plan.fiveCosts - plan.sevenCosts], [4, plan.highCosts - plan.fiveCosts], [3, plan.threes], [2, plan.eight ? plan.board.filter(id => units[id].cost === 2).length : 0]
     ].filter(([, count]) => count).map(([cost, count]) => `${count} 张 ${cost} 费`).join(' · ');
-    return `<article class="solution">
-      <div class="solution-head"><div><h3 class="solution-title">${plan.featured ? '金克丝九羁绊' : index === 0 ? '首选阵容' : `备选 ${index}`}<span class="score ${qualified ? '' : 'near'}">${plan.points} 羁绊</span></h3>
-      <p class="solution-meta">${plan.population} 人口 · ${plan.price} 金币（各买 1 张）${kept}</p>
-      ${highBreakdown ? `<p class="fee-breakdown">${highBreakdown}</p>` : ''}</div>
-      <button class="quiet" type="button" data-copy="${index}">复制</button></div>
-      ${plan.featured ? '<p class="sub-note">无需合奏或纹章，八人口即可凑齐九羁绊。保留这八张牌升到 9 级。</p>' : ''}
-      ${plan.conflict ? '<p class="sub-note" style="color:var(--gold)">仅供参考 · ' + plan.conflict + '</p>' : ''}
-      <div class="lineup">${cards}</div>
-      <div class="eligible">${active}</div>
-      ${plan.featured ? '' : badgePlan ? `<p class="sub-note"><strong>纹章分配</strong> · ${badgePlan}</p>` : '<p class="sub-note">此阵容无需佩戴纹章。</p>'}
-      </article>`;
+    const title = plan.featured ? `${icon('pin')}金克丝九羁绊` : index === 0 ? '首选阵容' : `备选 ${index}`;
+    return `<article class="panel solution${plan.featured ? ' pinned' : index === 0 ? ' first' : ''}">
+      <div class="plan-head">
+        <h3><span class="plan-name">${title}</span></h3>
+        <button class="copy" type="button" data-copy="${index}" aria-live="polite">${icon('copy')}复制</button>
+      </div>
+      <div class="metrics">
+        <span class="${qualified ? 'score' : 'near'}"><b>${plan.points}</b> 羁绊</span>
+        <span><b>${plan.population}</b> 人口</span>
+        <span class="price" title="每张棋子各买一张">${icon('coin')}${plan.price} 金币</span>
+      </div>
+      ${plan.conflict ? `<p class="plan-note warning">仅供参考 · ${plan.conflict}</p>` : ''}
+      <div class="lineup" style="--columns:${pieces.length};--compact:${pieces.length <= 8 ? 4 : pieces.length <= 10 ? 5 : 6}">${cards}</div>
+      ${distribution ? `<div class="distribution"><span class="label">纹章分配</span>${distribution}</div>` : ''}
+      ${plan.featured ? '<p class="plan-note">无需合奏或纹章，保留这八张棋子升到 9 级。</p>' : ''}
+      <details class="more">
+        <summary><span>${[!plan.featured && !distribution ? '无需纹章' : '', kept].filter(Boolean).join(' · ')}</span><span>阵容详情</span>${icon('down')}</summary>
+        <div class="details-body"><div class="traits">${active}</div>
+          ${highBreakdown ? `<p>${highBreakdown}</p>` : ''}
+          ${details.join('')}
+        </div>
+      </details>
+    </article>`;
   }
 
   function renderResults() {
@@ -1012,58 +1425,71 @@ footer a:hover{color:var(--ink)}
     const stale = JSON.stringify(state) !== snapshot;
     if (stale) return;
     $('featured').hidden = !state.allowUnlocks || state.population !== 8 || !!top?.featured;
+    if (top?.featured) $('featured').replaceChildren();
     $('ranking').hidden = !top;
     $('ranking').querySelector('[data-rank="high"]').textContent = state.population === 8 ? '八人口推荐' : '高费优先';
     for (const button of $('ranking').querySelectorAll('[data-rank]')) button.setAttribute('aria-pressed', button.dataset.rank === ranking);
-    $('result-status').className = `result-status ${top && top.points >= 9 ? 'success' : 'warning'}`;
-    $('result-status').textContent = !top ? '暂无匹配阵容' : top.points >= 9 ? '满足九羁绊' : `还差 ${9 - top.points} 个羁绊`;
-    $('results').innerHTML = top ? plans.slice(0, 2).map(renderPlan).join('') +
-      (plans.length > 2 ? `<details class="more"><summary>展开另外 ${plans.length - 2} 套阵容</summary>${plans.slice(2).map((plan, index) => renderPlan(plan, index + 2)).join('')}</details>` : '') +
-      '<p class="more">达到 9 级后上齐阵容、装好纹章，再刷新商店。</p>' :
-      state.population === 8 ? '<div class="blank"><p>没有匹配的 8 人口阵容</p><span>至少需要一张四费后排。请检查最高费用、必留棋子和合奏要求。</span></div>' :
-      '<div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>当前条件下没找到阵容</p><span>可放宽合奏要求、取消部分必留棋子，或增加可用棋子。</span></div>';
+    $('empty').hidden = true;
+    $('edit-inputs').hidden = false;
+    $('result-status').className = `result-status ${top && top.points >= 9 ? '' : 'warning'}`;
+    $('result-status').textContent = !top ? '暂无匹配' : top.points >= 9 ? `${plans.length} 套` : `还差 ${9 - top.points} 个羁绊`;
+    $('results').innerHTML = top ? plans.map(renderPlan).join('') +
+      '<p class="tip">达到 9 级后上齐阵容、装好纹章，再刷新商店。</p>' :
+      state.population === 8 ? '<div class="panel blank"><h3>没有匹配的 8 人口阵容</h3><p>至少需要一张四费后排。请检查最高费用、必留棋子和合奏要求。</p></div>' :
+      '<div class="panel blank"><h3>当前条件下没找到阵容</h3><p>可放宽合奏要求、取消部分必留棋子，或增加可用棋子。</p></div>';
   }
 
   function finish(message) {
     if (message.key !== key) return;
     $('results').setAttribute('aria-busy', 'false');
     $('calculate').disabled = false;
+    $('calculate').querySelector('span').textContent = '计算解锁阵容';
     if (message.error) {
       $('result-status').className = 'result-status warning';
       $('result-status').textContent = '计算失败';
-      $('results').innerHTML = '<div class="blank"><p>这次计算未完成</p><span>可以再次点击计算阵容。</span></div>';
+      $('results').innerHTML = '<div class="panel blank"><p>这次计算未完成</p><span>可以再次点击计算阵容。</span></div>';
       return;
     }
     result = message.results;
     if (snapshot !== JSON.stringify(state)) {
-      $('results').innerHTML = '<div class="blank"><p>条件已更新</p><span>请使用当前输入重新计算阵容。</span></div>';
+      showEmpty(true);
       return;
     }
     renderResults();
-    if (matchMedia('(max-width: 670px)').matches) {
-      $('result-panel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (matchMedia('(max-width: 800px)').matches || $('result-panel').getBoundingClientRect().top < 0) {
+      revealResults();
     }
   }
+
+  function revealResults() {
+    $('result-panel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  $('jump-to-pin').addEventListener('click', revealResults);
 
   function calculate() {
     key += 1;
     result = null;
     ranking = 'high';
     snapshot = JSON.stringify(state);
+    $('empty').hidden = true;
+    $('edit-inputs').hidden = false;
+
     previewFeatured();
     if (!matchingMedleyGroups(state.medley).length) {
       $('ranking').hidden = true;
       $('result-status').className = 'result-status warning';
       $('result-status').textContent = '合奏组合不匹配';
-      $('results').innerHTML = '<div class="blank"><p>当前选择不属于同一组合</p><span>打开合奏棋子选择器，移除不符的棋子再重新计算。</span></div>';
+      $('results').innerHTML = '<div class="panel blank"><p>当前选择不属于同一组合</p><span>打开合奏棋子选择器，移除不符的棋子再重新计算。</span></div>';
       return;
     }
     $('calculate').disabled = true;
+    $('calculate').querySelector('span').textContent = '正在计算…';
     $('results').setAttribute('aria-busy', 'true');
     $('ranking').hidden = true;
     $('result-status').className = 'result-status';
     $('result-status').textContent = '正在计算…';
-    $('results').innerHTML = '<div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>正在配对棋子和纹章</p></div>';
+    $('results').innerHTML = '<div class="panel blank"><span class="spinner" aria-hidden="true"></span><p>正在配对棋子和纹章</p></div>';
     const task = { key, options: JSON.parse(snapshot) };
     const onMain = () => setTimeout(() => {
       if (task.key !== key) return;
@@ -1090,6 +1516,7 @@ footer a:hover{color:var(--ink)}
   }
 
   async function copyPlan(button) {
+    if (button.classList.contains('done')) return;
     const index = Number(button.dataset.copy);
     if (index !== -1 && (!result || JSON.stringify(state) !== snapshot)) return;
     const plan = index === -1 ? globalThis.S19Solver.featuredPlan(state) : result[ranking][index];
@@ -1101,22 +1528,34 @@ footer a:hover{color:var(--ink)}
       instructions ? `纹章：${instructions}` : '无需纹章',
       plan.active.filter(trait => trait.counted).map(trait => `${trait.tier}${trait.name}`).join('、')
     ].join('\n');
-    try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(text);
-      else {
-        const area = document.createElement('textarea');
-        area.value = text;
-        document.body.append(area);
-        area.select();
-        const copied = document.execCommand('copy');
-        area.remove();
-        if (!copied) throw Error('Copy failed');
-      }
-      button.textContent = '已复制';
-    } catch {
-      button.textContent = '复制失败';
+    const original = icon('copy') + '复制';
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(text); copied = true; }
+      catch { /* Try selection-based copying below. */ }
     }
-    setTimeout(() => { button.textContent = '复制'; }, 1600);
+    if (!copied) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px';
+      area.readOnly = true;
+      document.body.append(area);
+      try {
+        area.select();
+        area.setSelectionRange(0, text.length);
+        copied = document.execCommand('copy');
+      } catch { /* Show the failure in the button. */ }
+      finally {
+        area.remove();
+        button.focus({ preventScroll: true });
+      }
+    }
+    button.classList.toggle('done', copied);
+    button.innerHTML = copied ? icon('check') + '已复制' : '复制失败';
+    setTimeout(() => {
+      button.classList.remove('done');
+      button.innerHTML = original;
+    }, 1600);
   }
 
   document.addEventListener('click', event => {
@@ -1132,8 +1571,12 @@ footer a:hover{color:var(--ink)}
       change();
       if (wasInPicker) displaySearch();
     }
-    if (fee !== undefined) { pickerFee = Number(fee); displaySearch(); }
-    if (choose !== undefined) toggle(Number(choose));
+    if (fee !== undefined) { pickerFee = Number(fee); displaySearch(); $('picker').querySelector('.picker-body').scrollTop = 0; }
+    if (choose !== undefined) {
+      toggle(Number(choose));
+      const strip = $('picker-selected');
+      strip.scrollLeft = strip.scrollWidth;
+    }
     if (step !== undefined) {
       const qty = (state.emblems[id] || 0) + Number(step);
       if (qty <= 0) delete state.emblems[id];
@@ -1141,7 +1584,11 @@ footer a:hover{color:var(--ink)}
       change();
       displaySearch();
     }
-    if (rank && result) { ranking = rank; renderResults(); }
+    if (rank && result && rank !== ranking) {
+      ranking = rank;
+      renderResults();
+      if ($('result-panel').getBoundingClientRect().top < 0) $('result-panel').scrollIntoView();
+    }
     if (copy !== undefined) void copyPlan(button);
   });
 
@@ -1150,14 +1597,12 @@ footer a:hover{color:var(--ink)}
     displaySearch();
   });
   $('picker-search').addEventListener('keydown', event => {
-    if (event.key !== 'Enter') return;
+    if (event.key !== 'Enter' || event.isComposing) return;
     const matches = [...$('picker-items').querySelectorAll('[data-choose]')];
     if (matches.length === 1) matches[0].click();
   });
   for (const id of ['picker-close', 'picker-done']) $(id).addEventListener('click', () => closePicker());
-  $('picker').addEventListener('keydown', event => {
-    if (event.key === 'Escape') closePicker();
-  });
+
   $('picker-fill').addEventListener('click', () => {
     const groups = matchingMedleyGroups(state.medley);
     if (pickerMode !== 'medley' || groups.length !== 1) return;
@@ -1170,13 +1615,13 @@ footer a:hover{color:var(--ink)}
     change();
   });
   for (const id of ['countMedley', 'allowUnlocks']) $(id).addEventListener('change', event => {
-    if (id === 'allowUnlocks' && pickerMode === 'unlocked') closePicker(false);
+    if (id === 'allowUnlocks' && pickerMode === 'unlocked') closePicker();
     state[id] = event.target.checked;
     change();
   });
   $('calculate').addEventListener('click', calculate);
   $('sample').addEventListener('click', () => {
-    closePicker(false);
+    closePicker();
     state = { ...clean(), population: state.population, allowUnlocks: state.allowUnlocks };
     state.medley = example.map(name => unitByName[name]);
     state.emblems[traitByName['爵士乐']] = 1;
@@ -1184,22 +1629,21 @@ footer a:hover{color:var(--ink)}
     calculate();
   });
   $('reset').addEventListener('click', () => {
-    closePicker(false);
+    closePicker();
     key += 1;
     if (background) { background.terminate(); background = null; }
     state = clean();
     result = null;
     snapshot = null;
     change();
-    $('ranking').hidden = true;
     $('calculate').disabled = false;
-    $('result-status').className = 'result-status';
-    $('result-status').textContent = '等待计算';
+    $('calculate').querySelector('span').textContent = '计算解锁阵容';
     $('results').setAttribute('aria-busy', 'false');
-    $('results').innerHTML = '<div class="blank"><div class="blank-icon" aria-hidden="true">✦</div><p>解锁阵容会显示在这里</p><span>可以只填合奏，也可以直接算无纹章方案。</span></div>';
+    document.querySelector('.options').open = false;
   });
 
   renderControls();
+  showEmpty();
   $('preview-note').hidden = true;
 })();
 
